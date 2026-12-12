@@ -1,5 +1,5 @@
 // Movimento — guarda o app e o detector do corpo no celular para funcionar sem internet.
-const VERSAO = 'movimento-v2';
+const VERSAO = 'movimento-v4';
 const BASE = ['./', './index.html', './manifest.webmanifest', './icone-192.png', './icone-512.png', './icone-maskable.png'];
 
 self.addEventListener('install', e => {
@@ -18,11 +18,11 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
   if (url.pathname.endsWith('/api/sessoes')) return;
 
-  // Página do app: tenta a versão nova na internet, senão usa a guardada.
-  if (req.mode === 'navigate' || url.pathname.endsWith('/index.html')) {
+  // Páginas (app e jogo): tenta a versão nova na internet, senão usa a guardada.
+  if (req.mode === 'navigate' || url.pathname.endsWith('.html')) {
     e.respondWith(fetch(req)
-      .then(r => { const c = r.clone(); caches.open(VERSAO).then(k => k.put('./index.html', c)); return r; })
-      .catch(() => caches.match('./index.html')));
+      .then(r => { if (r.ok) { const c = r.clone(); caches.open(VERSAO).then(k => k.put(req, c)); } return r; })
+      .catch(() => caches.match(req, {ignoreSearch: true}).then(h => h || caches.match('./index.html'))));
     return;
   }
 
