@@ -134,6 +134,20 @@ textarea{width:100%;min-height:300px;margin-top:10px;background:#0b1117;border:0
 .ao-vivo{position:absolute;right:12px;top:calc(110px + env(safe-area-inset-top));background:#101820d9;border-radius:14px;padding:10px 12px;font:13px/1.45 ui-monospace,Menlo,monospace;max-width:52%;white-space:pre;backdrop-filter:blur(6px)}
 .item button.fazer{width:auto;padding:0 18px;height:44px;background:var(--ceu);color:#06202f;font-weight:800}
 .tag-exp{font-size:12px;background:var(--ouro);color:#2a2000;border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:middle;font-weight:800}
+/* ---------- temas visuais (visual.js) ---------- */
+.palco video{transition:opacity .8s, filter .4s}
+.palco.sem-video video{opacity:0}
+.palco.video-escuro video{filter:brightness(.38) saturate(1.2)}
+.palco.video-desfocado video{filter:blur(14px) brightness(.85)}
+.vis-novo .balao{bottom:auto;top:calc(112px + env(safe-area-inset-top));background:#101820f2;border:2px solid #ffffff55}
+.vis-novo .lado-tag{top:auto;right:50%;transform:translateX(50%);bottom:calc(96px + env(safe-area-inset-bottom));background:var(--cor-lado,var(--ceu));color:#101820;font-size:24px;padding:10px 22px;box-shadow:0 4px 16px #0006}
+.vis-novo .hud-base button{background:#ffd166;color:#241a00;font-size:22px;font-weight:800;padding:16px 30px;backdrop-filter:none;box-shadow:0 4px 16px #0006}
+.vis-novo .hud-base #btn-pausa{background:#f6f1ea;color:#101820}
+.vis-novo .redondo{background:#f6f1ea;color:#101820;width:54px;height:54px}
+.sub-config{margin:28px 0 4px;font-size:24px}
+#vis-previa{display:block;width:100%;max-width:290px;aspect-ratio:3/4;margin:12px auto 0;border-radius:22px;background:#000;transform:scaleX(-1)}
+#vis-ajustes label.largo{flex-basis:100%}
+#vis-ajustes select{font-size:17px;max-width:100%}
 @media (max-width:480px){.grade{grid-template-columns:1fr}}
 @media (max-width:560px){.item{flex-wrap:wrap}.item .info{flex:1 1 calc(100% - 44px)}.item .num{margin-left:34px;margin-right:auto}}
 </style>
@@ -173,6 +187,20 @@ textarea{width:100%;min-height:300px;margin-top:10px;background:#0b1117;border:0
       <label><input type="checkbox" id="cfg-remedio"> Perguntar sobre o remédio</label>
       <label>Câmera <select id="cfg-camera"><option value="user">Frontal</option><option value="environment">Traseira</option></select></label>
       <label>Modelo <select id="cfg-modelo"><option value="lite">Leve (rápido)</option><option value="full">Preciso</option></select></label>
+    </div>
+    <h3 class="sub-config">Aparência do treino</h3>
+    <canvas id="vis-previa" width="360" height="480" aria-label="Prévia da aparência escolhida"></canvas>
+    <p class="aviso" id="vis-desc" style="text-align:center;font-size:16px"></p>
+    <div class="ajustes" id="vis-ajustes">
+      <label class="largo">Tema <select id="cfg-tema"></select></label>
+      <label data-vis="boneco silhueta">Cores <select id="cfg-visCores"></select></label>
+      <label data-vis="boneco palco pista silhueta jardim espelho">Espessura <select id="cfg-visEsp"><option value="1">Fina</option><option value="2">Média</option><option value="3">Grossa</option><option value="4">Bem grossa</option></select></label>
+      <label data-vis="avatar">Personagem <select id="cfg-visPersonagem"></select></label>
+      <label data-vis="avatar">Cenário <select id="cfg-visCenario"></select></label>
+      <label data-vis="boneco palco pista avatar silhueta jardim">Pernas <select id="cfg-visPernas"><option value="auto">Automático</option><option value="sempre">Sempre</option><option value="nunca">Não mostrar</option></select></label>
+      <label class="largo" data-vis="boneco palco avatar silhueta jardim"><input type="checkbox" id="cfg-visAmpliar"> Boneco grande no centro da tela</label>
+      <label class="largo" data-vis="boneco palco avatar silhueta jardim"><input type="checkbox" id="cfg-visCamInicio"> Mostrar a câmera no começo, para se posicionar</label>
+      <label class="largo" data-vis="silhueta espelho"><input type="checkbox" id="cfg-visRecorte"> Formato real do corpo (mais pesado para o celular)</label>
     </div>
   </div>
 </section>
@@ -307,6 +335,7 @@ textarea{width:100%;min-height:300px;margin-top:10px;background:#0b1117;border:0
   </div>
 </section>
 
+<script src="visual.js"></script>
 <script type="module">
 /* ====================================================================
    Movimento v1 — pose pela câmera com MediaPipe, tudo no navegador.
@@ -383,7 +412,8 @@ let rotina = carregar('fisiot_rotina', PADRAO);
   }
   if(mudou) guardar('fisiot_rotina', rotina);
 })();
-const cfg = Object.assign({voz:true, ritmo:false, bpm:60, esqueleto:true, camera:'user', modelo:'lite', remedio:true}, carregar('fisiot_cfg', {}));
+const cfg = Object.assign({voz:true, ritmo:false, bpm:60, esqueleto:true, camera:'user', modelo:'lite', remedio:true,
+  tema:'atual', visCores:'amarelo', visEsp:3, visPernas:'auto', visAmpliar:true, visCamInicio:true, visRecorte:false, visPersonagem:'flor', visCenario:'jardim'}, carregar('fisiot_cfg', {}));
 
 /* ---------- voz e sons ---------- */
 let ultimaFala = 0;
@@ -418,16 +448,17 @@ const ELOGIOS = ['Isso!','Muito bem!','Ótimo!','Lindo!','Perfeito!','Boa!'];
 const elogio = () => ELOGIOS[Math.floor(Math.random()*ELOGIOS.length)];
 
 /* ---------- pose ---------- */
-let detector = null, modeloCarregado = null;
+let detector = null, modeloCarregado = null, mascaraCarregada = false;
 async function iniciarPose(){
-  if(detector && modeloCarregado===cfg.modelo) return;
+  const querMascara = !!(window.Visual && Visual.precisaMascara(cfg));
+  if(detector && modeloCarregado===cfg.modelo && mascaraCarregada===querMascara) return;
   const { PoseLandmarker, FilesetResolver } = await import(MP + '/vision_bundle.mjs');
   const fs = await FilesetResolver.forVisionTasks(MP + '/wasm');
   const opts = d => ({ baseOptions:{ modelAssetPath:MODELOS[cfg.modelo], delegate:d }, runningMode:'VIDEO', numPoses:1,
-                       minPoseDetectionConfidence:.5, minPosePresenceConfidence:.5, minTrackingConfidence:.5 });
+                       minPoseDetectionConfidence:.5, minPosePresenceConfidence:.5, minTrackingConfidence:.5, outputSegmentationMasks:querMascara });
   try{ detector = await PoseLandmarker.createFromOptions(fs, opts('GPU')); }
   catch(e){ detector = await PoseLandmarker.createFromOptions(fs, opts('CPU')); }
-  modeloCarregado = cfg.modelo;
+  modeloCarregado = cfg.modelo; mascaraCarregada = querMascara;
 }
 
 const video = $('video'), canvas = $('desenho'), ctx = canvas.getContext('2d');
@@ -521,6 +552,7 @@ async function iniciarSessao(lista){
     return;
   }
   car.hidden = true; A = null; restaurarHud();
+  if(window.Visual){ if(temaNovo()) Visual.iniciar(cfg, $('palco'), $('tela-treino'), video); else Visual.limpar($('palco'), $('tela-treino')); }
   S = { lista, i:-1, resultados:[], pausado:false, inicio:Date.now(), cs:null };
   relogio = 0; ultT = performance.now(); rodando = true;
   $('btn-pausa').textContent = 'Pausar';
@@ -572,12 +604,15 @@ function loop(){
   ultVid = video.currentTime;
   if(A) return processarAval(t);
   let r; try{ r = detector.detectForVideo(video, t); }catch(e){ return; }
-  processar(r && r.landmarks && r.landmarks[0]);
+  processar(r && r.landmarks && r.landmarks[0], r && r.segmentationMasks && r.segmentationMasks[0]);
+  if(r && r.segmentationMasks && r.close) try{ r.close(); }catch{}
 }
 
-function processar(lm){
+const temaNovo = () => !!(window.Visual && Visual.ativo(cfg));
+function processar(lm, mascara){
   const W = canvas.width, H = canvas.height;
   ctx.clearRect(0,0,W,H);
+  const vis = temaNovo(), vo = vis ? { W, H, t:relogio, ex:E && E.ex, lado:E && E.lado, fase:E && E.fase, mascara } : null;
   let P = null, c = null;
   if(lm){
     P = lm.map(l => ({x:l.x*W, y:l.y*H, z:(l.z||0)*W, v:l.visibility ?? 1}));
@@ -585,10 +620,12 @@ function processar(lm){
     // suavização para alvos e guias não tremerem
     if(!S.cs) S.cs = { om:{...c.om}, sw:c.sw };
     else { const a=.2; S.cs.om.x+=(c.om.x-S.cs.om.x)*a; S.cs.om.y+=(c.om.y-S.cs.om.y)*a; S.cs.sw+=(c.sw-S.cs.sw)*a; }
-    if(cfg.esqueleto) desenharEsqueleto(P);
+    if(cfg.esqueleto && !vis) desenharEsqueleto(P);
   }
+  if(vis) Visual.quadro(ctx, P, vo);
   if(!S.pausado) fase(P, c);
   desenharParticulas();
+  if(vis) Visual.fimQuadro(ctx, P, vo);
 }
 
 function fase(P, c){
@@ -838,6 +875,23 @@ const liga = (id, k, tipo) => { const el=$(id); if(tipo==='check') el.checked=cf
   el.onchange = () => { cfg[k] = tipo==='check' ? el.checked : tipo==='num' ? +el.value : el.value; guardar('fisiot_cfg', cfg); }; };
 liga('cfg-voz','voz','check'); liga('cfg-ritmo','ritmo','check'); liga('cfg-bpm','bpm','num');
 liga('cfg-esqueleto','esqueleto','check'); liga('cfg-remedio','remedio','check'); liga('cfg-camera','camera'); liga('cfg-modelo','modelo');
+if(window.Visual){ // aparência do treino: opções e prévia animada
+  const op = (id, lista) => { $(id).innerHTML = lista.map(([v,t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join(''); };
+  op('cfg-tema', Visual.TEMAS.map(t => [t.id, t.nome]));
+  op('cfg-visCores', Object.entries(Visual.CORES).map(([k,v]) => [k, v.nome]));
+  op('cfg-visPersonagem', Object.entries(Visual.PERSONAGENS).map(([k,v]) => [k, v.nome]));
+  op('cfg-visCenario', Object.entries(Visual.CENARIOS));
+  liga('cfg-tema','tema'); liga('cfg-visCores','visCores'); liga('cfg-visEsp','visEsp','num'); liga('cfg-visPersonagem','visPersonagem');
+  liga('cfg-visCenario','visCenario'); liga('cfg-visPernas','visPernas'); liga('cfg-visAmpliar','visAmpliar','check');
+  liga('cfg-visCamInicio','visCamInicio','check'); liga('cfg-visRecorte','visRecorte','check');
+  const mostrarOpcoes = () => {
+    const t = Visual.TEMAS.find(x => x.id === cfg.tema) || Visual.TEMAS[0];
+    $('vis-desc').textContent = t.desc;
+    document.querySelectorAll('#vis-ajustes [data-vis]').forEach(l => l.hidden = !l.dataset.vis.split(' ').includes(t.id));
+  };
+  $('cfg-tema').addEventListener('change', mostrarOpcoes); mostrarOpcoes();
+  Visual.previa($('vis-previa'), cfg);
+} else document.querySelector('.sub-config').hidden = true;
 const treinarHoje = () => { const l = listaDeHoje(); if(!l.length){ alert('Nenhum exercício marcado para hoje.'); return; } comRemedio(() => iniciarSessao(clone(l))); };
 $('btn-treino').onclick = treinarHoje;
 $('btn-hoje-ir').onclick = treinarHoje;
@@ -1173,6 +1227,7 @@ async function iniciarAval(id){
     return;
   }
   car.hidden = true;
+  if(window.Visual) Visual.limpar($('palco'), $('tela-treino'));
   S = null; E = null; particulas = [];
   A = { id, T, parte:0, fase:'intro', t0:0, ult:0, partes:[], d:{}, ini:new Date().toISOString() };
   relogio = 0; ultT = performance.now(); rodando = true;
