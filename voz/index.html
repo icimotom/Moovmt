@@ -1,0 +1,609 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101820">
+<title>Voz Ativa — exercícios de voz</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icone-192.png">
+<link rel="apple-touch-icon" href="icone-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<style>
+:root{ --fundo:#101820; --cartao:#18242f; --cartao2:#213140; --texto:#f6f1ea; --suave:#a9b8c4;
+  --coral:#ff7a59; --menta:#3ddc97; --ceu:#6cc6ff; --ouro:#ffd166; --rosa:#ff8fb7; --lilas:#c99cff; --raio:22px; }
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;color:var(--texto);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+body{background:radial-gradient(900px 500px at 110% -10%, #ff8fb722, transparent 60%),radial-gradient(800px 600px at -20% 20%, #c99cff1c, transparent 60%),
+  radial-gradient(700px 500px at 50% 120%, #3ddc9718, transparent 60%), var(--fundo);background-attachment:fixed}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+.tela{display:none;min-height:100%}
+.tela.ativa{display:block}
+[hidden]{display:none!important}
+.pagina{padding:max(22px,env(safe-area-inset-top)) 20px 40px;max-width:760px;margin:0 auto}
+.voltar{color:var(--ceu);font-size:18px;margin-bottom:14px;display:inline-block}
+h2{font-size:32px;font-weight:900}
+h2::after{content:'';display:block;width:56px;height:5px;border-radius:9px;margin-top:8px;background:linear-gradient(90deg,var(--rosa),var(--lilas))}
+.aviso{color:var(--suave);font-size:14px;line-height:1.45;margin-top:16px}
+/* início */
+.hero{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;margin:6px 0 16px}
+.hero canvas{width:220px;height:220px}
+.hero h1{font-size:38px;font-weight:900;background:linear-gradient(90deg,#fff,#ff8fb7 55%,#c99cff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{color:var(--suave);font-size:17px}
+.grade{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cartao{background:linear-gradient(160deg,#1f3040,#16222d);border:1px solid #ffffff10;box-shadow:0 10px 26px #0005;border-radius:var(--raio);padding:16px;text-align:left;
+  display:flex;flex-direction:column;gap:6px;min-height:140px;position:relative;overflow:hidden;transition:transform .15s}
+.cartao:active{transform:scale(.97)}
+.cartao .ic{width:52px;height:52px;border-radius:18px;display:grid;place-items:center;font-size:26px;background:var(--ic-bg,#ffffff14);color:var(--ic-cor,#fff)}
+.cartao b{font-size:19px}
+.cartao small{color:var(--suave);font-size:14px;line-height:1.3}
+.cartao.grande{grid-column:1/-1;background:linear-gradient(135deg,#ff8fb7,#ffa6a0 50%,#ffd166);color:#2b0f1c;border:0;box-shadow:0 14px 34px #ff8fb755;min-height:130px}
+.cartao.grande b{font-size:27px}
+.cartao.grande small{color:#4a2030}
+.cartao.grande .ic{background:#ffffffcc;color:#ff6f9f;border-radius:50%;width:60px;height:60px}
+#btn-config{--ic-bg:#c99cff26;--ic-cor:var(--lilas)}
+#btn-historico{--ic-bg:#6cc6ff26;--ic-cor:var(--ceu)}
+.botao{display:block;width:100%;background:linear-gradient(135deg,#3ddc97,#2fc4b2);box-shadow:0 10px 24px #3ddc9744;color:#06261a;font-weight:800;font-size:21px;border-radius:18px;padding:18px;margin-top:16px}
+.botao.sec{background:var(--cartao2);color:var(--texto);box-shadow:none}
+/* configurações */
+.ajustes{margin-top:18px;background:linear-gradient(160deg,#1c2b38,#16222d);border:1px solid #ffffff10;border-radius:var(--raio);padding:16px 18px;display:flex;flex-wrap:wrap;gap:14px 22px;font-size:17px}
+.ajustes label{display:flex;align-items:center;gap:8px}
+.ajustes input[type=checkbox]{width:24px;height:24px;accent-color:var(--menta)}
+.ajustes select{background:var(--cartao2);border:0;border-radius:10px;padding:8px 10px}
+h3{margin:26px 0 8px;font-size:22px}
+#lista{list-style:none}
+.item{display:flex;align-items:center;gap:10px;background:var(--cartao);border:1px solid #ffffff0d;border-radius:16px;padding:12px;margin-bottom:8px;flex-wrap:wrap}
+.item.off{opacity:.45}
+.item input[type=checkbox]{width:26px;height:26px;accent-color:var(--menta);flex:none}
+.item .info{flex:1;min-width:160px}
+.item .info b{display:block;font-size:18px}
+.item .info small{color:var(--suave)}
+.item .num{display:flex;align-items:center;gap:4px;color:var(--suave);font-size:14px}
+.item .num input{width:58px;background:var(--cartao2);border:0;border-radius:8px;padding:7px;text-align:center}
+.item button{width:40px;height:40px;border-radius:10px;background:var(--cartao2);font-size:17px;flex:none}
+/* treino */
+#tela-treino{position:fixed;inset:0;overflow:hidden;display:none;flex-direction:column}
+#tela-treino.ativa{display:flex}
+.hud{display:flex;align-items:center;gap:12px;padding:max(14px,env(safe-area-inset-top)) 16px 6px}
+.redondo{width:52px;height:52px;border-radius:50%;background:#f6f1ea;color:#101820;font-size:22px;flex:none}
+.hud .titulo{flex:1;min-width:0}
+.hud small{color:var(--suave);font-size:15px;display:block}
+.hud b{font-size:clamp(20px,5vw,30px);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.reps{font-size:clamp(30px,8vw,48px);font-weight:900;background:#00000040;border-radius:18px;padding:4px 14px;font-variant-numeric:tabular-nums}
+.reps small{font-size:.45em;color:var(--suave);display:inline}
+.palco{flex:1;position:relative;min-height:0}
+.palco canvas{position:absolute;inset:0;width:100%;height:100%}
+.painel{padding:0 16px 10px;display:flex;flex-direction:column;gap:10px;align-items:center}
+.instrucao{font-size:clamp(24px,6vw,36px);font-weight:800;text-align:center;line-height:1.2;min-height:1.2em}
+.instrucao small{display:block;font-size:.55em;color:var(--suave);font-weight:600;margin-top:6px}
+.medidor{width:100%;max-width:560px;height:30px;border-radius:999px;background:#ffffff18;position:relative;overflow:hidden}
+.medidor .nivel{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:999px;background:linear-gradient(90deg,#6cc6ff,#3ddc97 55%,#ffd166);transition:width .06s linear}
+.medidor .marca{position:absolute;top:-2px;bottom:-2px;width:4px;background:#fff;border-radius:3px;box-shadow:0 0 8px #fff}
+.medidor span{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:14px;font-weight:800;color:#101820cc}
+.tempo{display:flex;align-items:center;gap:10px;font-size:20px;color:var(--suave)}
+.tempo b{font-size:30px;color:var(--texto);font-variant-numeric:tabular-nums}
+.base{display:flex;justify-content:space-between;padding:6px 16px max(16px,env(safe-area-inset-bottom))}
+.base button{background:#ffd166;color:#241a00;font-size:22px;font-weight:800;padding:16px 30px;border-radius:999px}
+.base #btn-pausa{background:#f6f1ea;color:#101820}
+.cartao-intro{position:absolute;left:5%;right:5%;bottom:4%;max-width:620px;margin:auto;background:#101820ee;border:1px solid #ffffff22;border-radius:28px;padding:24px;text-align:center;box-shadow:0 20px 60px #0008}
+.cartao-intro h2{font-size:clamp(26px,6vw,38px)}
+.cartao-intro h2::after{margin:8px auto 0}
+.cartao-intro p{font-size:clamp(19px,4.4vw,24px);color:#e2ddd5;line-height:1.35;margin-top:10px}
+.estrelas{font-size:44px;color:var(--ouro);letter-spacing:4px}
+.carregando{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:30px;font-size:22px;background:var(--fundo);line-height:1.5;z-index:5}
+/* fim e histórico */
+.centro{text-align:center;margin:20px 0}
+.nota-grande{font-size:110px;font-weight:900;line-height:1;background:linear-gradient(135deg,var(--ouro),var(--rosa));-webkit-background-clip:text;background-clip:text;color:transparent}
+.linha-res{display:flex;align-items:center;gap:12px;background:var(--cartao);border-radius:16px;padding:14px 16px;margin-bottom:10px}
+.linha-res .barra{flex:1;height:10px;background:var(--cartao2);border-radius:9px;overflow:hidden}
+.linha-res .barra i{display:block;height:100%;background:linear-gradient(90deg,var(--rosa),var(--menta));border-radius:9px}
+.linha-res b{width:46px;text-align:right;font-size:20px}
+.linha-res span{width:46%;font-size:17px}
+.sessao{background:var(--cartao);border-radius:16px;padding:14px 16px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
+.sessao b{font-size:26px;color:var(--ouro)}
+@media (max-width:380px){.cartao b{font-size:17px}}
+</style>
+</head>
+<body>
+
+<!-- ================= INÍCIO ================= -->
+<section id="tela-inicio" class="tela ativa">
+  <div class="pagina">
+    <header class="hero">
+      <canvas id="boneca-inicio" width="440" height="440" aria-label="Boneca Lili"></canvas>
+      <h1>Voz Ativa</h1>
+      <p>Exercícios de voz com a Lili</p>
+    </header>
+    <div class="grade">
+      <button class="cartao grande" id="btn-comecar"><span class="ic">▶</span><b>Começar exercícios</b><small id="resumo"></small></button>
+      <button class="cartao" id="btn-config"><span class="ic">⚙</span><b>Configurações</b><small>Exercícios, repetições e tempos</small></button>
+      <button class="cartao" id="btn-historico"><span class="ic">↗</span><b>Histórico</b><small>Notas dos dias anteriores</small></button>
+    </div>
+    <button class="botao" id="btn-instalar" hidden>📲 Instalar como aplicativo</button>
+    <p class="aviso">Fique sentada, com o celular apoiado perto, a uns 50 cm. Beba um gole de água antes. Se sentir dor ou cansaço na garganta, pare e descanse. O app ajuda a lembrar e motivar, mas não substitui a fonoaudióloga.</p>
+  </div>
+</section>
+
+<!-- ================= CONFIGURAÇÕES ================= -->
+<section id="tela-config" class="tela">
+  <div class="pagina">
+    <button class="voltar" data-voltar>‹ Início</button>
+    <h2>Configurações</h2>
+    <div class="ajustes">
+      <label><input type="checkbox" id="cfg-voz"> A Lili fala as instruções</label>
+      <label>Sensibilidade do microfone
+        <select id="cfg-sens"><option value="baixa">Baixa (lugar barulhento)</option><option value="media">Média</option><option value="alta">Alta (voz bem fraca)</option></select></label>
+      <label>Descanso entre repetições
+        <select id="cfg-descanso"><option value="2">2 s</option><option value="4">4 s</option><option value="6">6 s</option><option value="10">10 s</option></select></label>
+    </div>
+    <h3>Exercícios</h3>
+    <p style="color:var(--suave)">Marque os que fazem parte da sessão, mude a ordem, as repetições e os segundos.</p>
+    <ul id="lista" style="margin-top:12px"></ul>
+    <button class="botao sec" id="btn-padrao">Restaurar exercícios padrão</button>
+  </div>
+</section>
+
+<!-- ================= TREINO ================= -->
+<section id="tela-treino" class="tela">
+  <div class="hud">
+    <button class="redondo" id="btn-sair" aria-label="Sair">✕</button>
+    <div class="titulo"><small id="hud-passo"></small><b id="hud-nome"></b></div>
+    <div class="reps" id="hud-reps"></div>
+  </div>
+  <div class="palco"><canvas id="palco"></canvas>
+    <div class="cartao-intro" id="intro" hidden><h2 id="intro-nome"></h2><p id="intro-txt"></p><div id="intro-extra"></div></div>
+  </div>
+  <div class="painel">
+    <div class="instrucao" id="instrucao"></div>
+    <div class="medidor" id="medidor"><div class="nivel" id="nivel"></div><div class="marca" id="marca"></div><span id="medidor-txt"></span></div>
+    <div class="tempo" id="tempo"></div>
+  </div>
+  <div class="base"><button id="btn-pausa">Pausar</button><button id="btn-pular">Pular ›</button></div>
+  <div class="carregando" id="carregando" hidden></div>
+</section>
+
+<!-- ================= FIM ================= -->
+<section id="tela-fim" class="tela">
+  <div class="pagina">
+    <div class="centro">
+      <p style="color:var(--suave);font-size:20px">Nota de hoje</p>
+      <div class="nota-grande" id="fim-nota">0</div>
+      <div class="estrelas" id="fim-estrelas"></div>
+      <p id="fim-frase" style="font-size:22px;margin-top:8px"></p>
+    </div>
+    <div id="fim-lista"></div>
+    <button class="botao" id="btn-fim-ok">Voltar ao início</button>
+  </div>
+</section>
+
+<!-- ================= HISTÓRICO ================= -->
+<section id="tela-historico" class="tela">
+  <div class="pagina">
+    <button class="voltar" data-voltar>‹ Início</button>
+    <h2>Histórico</h2>
+    <div id="hist-lista" style="margin-top:16px"></div>
+  </div>
+</section>
+
+<script>
+'use strict';
+/* ====================================================================
+   Voz Ativa — exercícios de voz guiados, com a boneca Lili.
+   O microfone mede só volume e tempo de voz (não grava nada).
+   ==================================================================== */
+const $ = id => document.getElementById(id);
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const clone = o => JSON.parse(JSON.stringify(o));
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function carregar(k, d){ try{ const v = JSON.parse(localStorage.getItem(k)); return v ?? clone(d); }catch{ return clone(d); } }
+function guardar(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch{} }
+function telas(id){ document.querySelectorAll('.tela').forEach(s => s.classList.toggle('ativa', s.id === id)); window.scrollTo(0,0); }
+
+/* ---------- exercícios padrão ---------- */
+const PADRAO = [
+  {id:'respirar', nome:'Respiração', tipo:'respiracao', reps:4, inspirar:4, segundos:6,
+   instr:'Puxe o ar pelo nariz, enchendo a barriga. Depois solte devagar fazendo "sss".'},
+  {id:'aaa', nome:'"Aaa" forte e longo', tipo:'sustentar', som:'Aaa', reps:5, segundos:6,
+   instr:'Respire fundo e diga "Aaa" bem forte, pelo tempo que conseguir.'},
+  {id:'mmm', nome:'Zumbido "Mmm"', tipo:'sustentar', som:'Mmm', reps:4, segundos:5,
+   instr:'Com os lábios fechados, faça "Mmm" e sinta o rosto vibrar.'},
+  {id:'brrr', nome:'Motorzinho "Brrr"', tipo:'sustentar', som:'Brrr', reps:4, segundos:4,
+   instr:'Solte o ar vibrando os lábios, como um motorzinho.'},
+  {id:'sirene_sobe', nome:'Sirene subindo', tipo:'sirene', som:'Uuu', direcao:'sobe', reps:4, segundos:5,
+   instr:'Comece com a voz grossa e vá subindo até a mais fina, como uma sirene.'},
+  {id:'sirene_desce', nome:'Sirene descendo', tipo:'sirene', som:'Iii', direcao:'desce', reps:4, segundos:5,
+   instr:'Comece com a voz fina e vá descendo até a mais grossa.'},
+  {id:'contar', nome:'Contar de 1 a 10', tipo:'frase', reps:2, segundos:12,
+   frases:['Um, dois, três, quatro, cinco, seis, sete, oito, nove, dez!'],
+   instr:'Conte em voz alta e forte, um número de cada vez.'},
+  {id:'frases', nome:'Frases do dia a dia', tipo:'frase', reps:6, segundos:8,
+   frases:['Bom dia!','Eu quero um copo de água.','Como você está?','Vamos passear?','Hoje está um lindo dia!','Muito obrigada!','Estou com fome.','Liga a televisão, por favor.','Que saudade de você!','Vamos tomar um café?'],
+   instr:'Leia a frase em voz alta e forte, como se falasse com alguém do outro lado da sala.'},
+  {id:'pataka', nome:'Pa-ta-ka', tipo:'silabas', silabas:'pa · ta · ka', reps:2, segundos:10,
+   instr:'Repita "pa-ta-ka" bem claro, sem parar, até o tempo acabar.'},
+  {id:'boca', nome:'Exercícios de boca', tipo:'boca', reps:2, segundos:3,
+   movimentos:[{txt:'Sorria bem largo', forma:'sorriso'},{txt:'Faça um bico', forma:'bico'},{txt:'Abra bem a boca', forma:'aberta'},{txt:'Língua para fora', forma:'lingua'}],
+   instr:'Copie a Lili. Sem voz, só mexendo a boca.'},
+  {id:'canudo', nome:'Canudinho', tipo:'sustentar', som:'Uuu no canudo', reps:4, segundos:6, ativo:false,
+   instr:'Com um canudo na boca, faça "Uuu" soprando dentro dele.'}
+];
+const TIPO_TXT = { respiracao:'Respiração', sustentar:'Som longo', sirene:'Sirene', frase:'Falar alto', silabas:'Articulação', boca:'Sem voz' };
+
+let lista = carregar('voz_lista', PADRAO);
+(function mesclar(){              // traz exercícios novos e textos atualizados, mantendo as escolhas
+  let mudou = false;
+  for(const p of PADRAO){
+    const r = lista.find(x => x.id === p.id);
+    if(!r){ lista.push({...clone(p), ativo:false}); mudou = true; continue; }
+    for(const [k,v] of Object.entries(p)) if(!['ativo','reps','segundos'].includes(k) && JSON.stringify(r[k]) !== JSON.stringify(v)){ r[k] = clone(v); mudou = true; }
+  }
+  if(mudou) guardar('voz_lista', lista);
+})();
+const cfg = Object.assign({ voz:true, sens:'media', descanso:'4' }, carregar('voz_cfg', {}));
+const LIMIAR = { baixa:{voz:16, forte:28}, media:{voz:11, forte:22}, alta:{voz:7, forte:15} };
+
+/* ---------- voz da Lili ---------- */
+let falando = false;
+function falar(t, depois){
+  if(!cfg.voz || !('speechSynthesis' in window) || !t){ if(depois) setTimeout(depois, 300); return; }
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(t);
+  u.lang = 'pt-BR'; u.rate = 0.95; u.pitch = 1.25;
+  const v = speechSynthesis.getVoices().find(v => v.lang && v.lang.toLowerCase().startsWith('pt'));
+  if(v) u.voice = v;
+  u.onstart = () => { falando = true; };
+  u.onend = u.onerror = () => { falando = false; if(depois){ const f = depois; depois = null; f(); } };
+  speechSynthesis.speak(u);
+  setTimeout(() => { if(depois && !speechSynthesis.speaking){ falando = false; const f = depois; depois = null; f(); } }, 1500 + t.length*90);
+}
+let audioCtx = null;
+function som(freq=880, dur=0.12, vol=0.2){
+  try{ audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)(); if(audioCtx.state === 'suspended') audioCtx.resume();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.frequency.value = freq; g.gain.setValueAtTime(vol, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur); o.connect(g).connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + dur); }catch{}
+}
+const acerto = () => { som(660,.1); setTimeout(() => som(990,.18), 90); };
+
+/* ---------- microfone: só o volume ---------- */
+const mic = { analyser:null, buf:null, stream:null, db:-100, piso:-60, nivel:0, voz:false, forte:false };
+async function abrirMicrofone(){
+  mic.stream = await navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:true, noiseSuppression:false, autoGainControl:false } });
+  audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
+  if(audioCtx.state === 'suspended') await audioCtx.resume();
+  const src = audioCtx.createMediaStreamSource(mic.stream);
+  mic.analyser = audioCtx.createAnalyser(); mic.analyser.fftSize = 1024; src.connect(mic.analyser);
+  mic.buf = new Float32Array(mic.analyser.fftSize);
+}
+function fecharMicrofone(){ if(mic.stream){ mic.stream.getTracks().forEach(t => t.stop()); mic.stream = null; } mic.analyser = null; }
+function lerMicrofone(){
+  if(!mic.analyser) return;
+  mic.analyser.getFloatTimeDomainData(mic.buf);
+  let s = 0; for(let i=0;i<mic.buf.length;i++) s += mic.buf[i]*mic.buf[i];
+  const db = 10*Math.log10(s/mic.buf.length + 1e-12);
+  mic.db += (db - mic.db)*(db > mic.db ? 0.5 : 0.18);           // sobe rápido, desce suave
+  const L = LIMIAR[cfg.sens] || LIMIAR.media, acima = mic.db - mic.piso;
+  mic.voz = acima > L.voz; mic.forte = acima > L.forte;
+  mic.nivel = clamp(acima/(L.forte*1.35), 0, 1);
+}
+
+/* ---------- a boneca Lili ---------- */
+const Lili = { boca:0, forma:'sorriso', pulo:0, alvoPulo:0, piscar:0, feliz:0, y:0, inflar:0, particulas:[] };
+function desenharLili(g, W, H, t, opts={}){
+  const s = Math.min(W, H)/440, cx = W/2, base = H*0.58 + (opts.dy || 0)*s;
+  Lili.pulo += (Lili.alvoPulo - Lili.pulo)*0.2;
+  const quique = Math.abs(Math.sin(t/380))*10*s*(0.5 + Lili.feliz) + Lili.pulo*40*s;
+  const cy = base - quique, esticar = 1 + Math.sin(t/190)*0.02 + Lili.inflar*0.12;
+  // sombra
+  g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(cx, base + 128*s, (70 - quique/s*0.6)*s, 14*s, 0, 0, Math.PI*2); g.fill();
+  g.save(); g.translate(cx, cy); g.scale(esticar, 2 - esticar);
+  // pés
+  g.fillStyle = '#ff6f9f'; [-1,1].forEach(k => { g.beginPath(); g.ellipse(k*34*s, 118*s, 24*s, 13*s, 0, 0, Math.PI*2); g.fill(); });
+  // braços (acenam)
+  const aceno = Math.sin(t/260)*0.5*(0.4 + Lili.feliz);
+  g.strokeStyle = '#ffd6c2'; g.lineCap = 'round'; g.lineWidth = 16*s;
+  [-1,1].forEach(k => { const a = k < 0 ? -0.6 - aceno : 0.6 + aceno*0.6; g.beginPath(); g.moveTo(k*66*s, 40*s); g.lineTo(k*66*s + Math.sin(a)*48*s*k, 40*s - Math.cos(a)*40*s); g.stroke();
+    g.fillStyle = '#ffd6c2'; g.beginPath(); g.arc(k*66*s + Math.sin(a)*48*s*k, 40*s - Math.cos(a)*40*s, 11*s, 0, Math.PI*2); g.fill(); });
+  // corpo (vestido redondinho)
+  const gv = g.createLinearGradient(0, 20*s, 0, 120*s); gv.addColorStop(0, '#ff8fb7'); gv.addColorStop(1, '#ff6f9f');
+  g.fillStyle = gv; g.beginPath(); g.ellipse(0, 72*s, 72*s, 56*s, 0, 0, Math.PI*2); g.fill();
+  g.fillStyle = '#ffffff55'; [[-28,70],[10,92],[34,60],[-6,52]].forEach(([x,y]) => { g.beginPath(); g.arc(x*s, y*s, 5*s, 0, Math.PI*2); g.fill(); });
+  // cabeça
+  g.fillStyle = '#ffe1d0'; g.beginPath(); g.arc(0, -40*s, 92*s, 0, Math.PI*2); g.fill();
+  // cabelo com dois coquinhos
+  g.fillStyle = '#6b3fa0';
+  [-1,1].forEach(k => { g.beginPath(); g.arc(k*72*s, -112*s, 30*s, 0, Math.PI*2); g.fill(); });
+  g.beginPath(); g.arc(0, -52*s, 94*s, Math.PI*1.05, Math.PI*1.95); g.quadraticCurveTo(40*s, -100*s, 0, -86*s); g.quadraticCurveTo(-40*s, -100*s, -88*s, -76*s); g.fill();
+  g.fillStyle = '#ffd166'; [-1,1].forEach(k => { g.beginPath(); g.arc(k*52*s, -124*s, 9*s, 0, Math.PI*2); g.fill(); });
+  // bochechas
+  g.fillStyle = 'rgba(255,120,150,.45)'; [-1,1].forEach(k => { g.beginPath(); g.ellipse(k*52*s, -16*s, 16*s, 10*s, 0, 0, Math.PI*2); g.fill(); });
+  // olhos (piscam)
+  Lili.piscar -= 1; if(Lili.piscar < -180 - Math.random()*120) Lili.piscar = 8;
+  const fechado = Lili.piscar > 0;
+  [-1,1].forEach(k => {
+    const ex = k*32*s, ey = -46*s;
+    if(fechado || Lili.feliz > 0.85){ g.strokeStyle = '#3b2a4a'; g.lineWidth = 5*s; g.beginPath(); g.arc(ex, ey + 4*s, 12*s, Math.PI*1.1, Math.PI*1.9); g.stroke(); }
+    else { g.fillStyle = '#3b2a4a'; g.beginPath(); g.ellipse(ex, ey, 13*s, 16*s, 0, 0, Math.PI*2); g.fill();
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(ex - 4*s, ey - 6*s, 5*s, 0, Math.PI*2); g.fill(); g.beginPath(); g.arc(ex + 4*s, ey + 5*s, 2.5*s, 0, Math.PI*2); g.fill(); }
+  });
+  // boca
+  const forma = opts.forma || Lili.forma, ab = clamp(Lili.boca, 0, 1), my = 6*s;
+  g.fillStyle = '#9b2c4a'; g.strokeStyle = '#9b2c4a'; g.lineWidth = 5*s; g.lineCap = 'round';
+  if(forma === 'bico'){ g.beginPath(); g.ellipse(0, my, 9*s, 11*s, 0, 0, Math.PI*2); g.fill(); g.fillStyle = '#ff8fb7'; g.beginPath(); g.ellipse(0, my, 13*s, 14*s, 0, 0, Math.PI*2); g.lineWidth = 6*s; g.strokeStyle = '#ff6f9f'; g.stroke(); }
+  else if(forma === 'aberta' || forma === 'lingua' || ab > 0.08){
+    const a = forma === 'aberta' || forma === 'lingua' ? 1 : ab, w = (18 + 8*a)*s, h = (4 + 26*a)*s;
+    g.beginPath(); g.ellipse(0, my + h*0.3, w, h, 0, 0, Math.PI*2); g.fill();
+    g.fillStyle = '#ff7c9c'; g.beginPath(); g.ellipse(0, my + h*0.75, w*0.6, h*0.4, 0, 0, Math.PI*2); g.fill();
+    if(forma === 'lingua'){ g.fillStyle = '#ff7c9c'; g.beginPath(); g.ellipse(0, my + h + 10*s, 14*s, 18*s, 0, 0, Math.PI*2); g.fill(); g.strokeStyle = '#e65a80'; g.lineWidth = 2*s; g.beginPath(); g.moveTo(0, my + h); g.lineTo(0, my + h + 20*s); g.stroke(); }
+  } else {
+    const larg = forma === 'sorriso' ? 30 : 22;
+    g.beginPath(); g.moveTo(-larg*s, my - 2*s); g.quadraticCurveTo(0, my + (forma === 'sorriso' ? 26 : 16)*s, larg*s, my - 2*s); g.stroke();
+  }
+  g.restore();
+  // notinhas e coraçõezinhos quando a voz está forte
+  if(opts.festa && Math.random() < 0.25) Lili.particulas.push({x:cx + (Math.random()-0.5)*160*s, y:cy - 60*s, vy:-(1.5 + Math.random()*1.5)*s, vida:1, c:Math.random() < 0.5 ? '♪' : '♥', cor:['#ffd166','#ff8fb7','#3ddc97','#6cc6ff'][Math.floor(Math.random()*4)]});
+  Lili.particulas = Lili.particulas.filter(p => p.vida > 0);
+  g.textAlign = 'center'; g.font = `${Math.round(30*s)}px system-ui`;
+  Lili.particulas.forEach(p => { p.y += p.vy; p.x += Math.sin(p.y/20)*0.8*s; p.vida -= 0.012; g.globalAlpha = clamp(p.vida, 0, 1); g.fillStyle = p.cor; g.fillText(p.c, p.x, p.y); });
+  g.globalAlpha = 1;
+}
+// a boca da Lili: segue a voz dela, ou mexe quando a Lili está falando
+function atualizarBoca(t, ouvindo){
+  if(falando) Lili.boca = 0.25 + 0.55*Math.abs(Math.sin(t/85)) * (0.6 + 0.4*Math.sin(t/230));
+  else if(ouvindo) Lili.boca += (mic.nivel*1.1 - Lili.boca)*0.4;
+  else Lili.boca *= 0.8;
+}
+
+/* ---------- tela inicial: a Lili cumprimenta ---------- */
+const cIni = $('boneca-inicio'), gIni = cIni.getContext('2d');
+function animarInicio(t){
+  if($('tela-inicio').classList.contains('ativa')){
+    gIni.clearRect(0,0,cIni.width,cIni.height); Lili.feliz = 0.4; atualizarBoca(t, false);
+    desenharLili(gIni, cIni.width, cIni.height, t, {dy:-10});
+  }
+  requestAnimationFrame(animarInicio);
+}
+requestAnimationFrame(animarInicio);
+cIni.addEventListener('click', () => { Lili.alvoPulo = 1; setTimeout(() => Lili.alvoPulo = 0, 250); falar('Oi! Eu sou a Lili. Vamos treinar a voz juntas?'); });
+
+/* ---------- sessão de exercícios ---------- */
+const cv = $('palco'), g = cv.getContext('2d');
+let S = null, rodando = false, ult = 0;
+function ajustarCanvas(){ const r = cv.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1); cv.width = Math.max(1, r.width*d); cv.height = Math.max(1, r.height*d); }
+window.addEventListener('resize', () => { if(rodando) ajustarCanvas(); });
+
+async function comecar(){
+  const ex = lista.filter(e => e.ativo !== false);
+  if(!ex.length){ alert('Nenhum exercício marcado. Escolha alguns em Configurações.'); return; }
+  falar(' ');                                   // destrava a voz no celular (precisa de um toque)
+  telas('tela-treino'); ajustarCanvas();
+  const car = $('carregando'); car.hidden = false; car.textContent = 'Ligando o microfone…';
+  try{ await abrirMicrofone(); }
+  catch(e){ car.innerHTML = `Não consegui usar o microfone.<br><small>${esc(e.message || e)}</small><br><br>Permita o microfone nas configurações do navegador.<br><br><button class="botao sec" onclick="location.reload()">Voltar</button>`; return; }
+  car.hidden = true;
+  S = { ex, i:-1, res:[], pausado:false, inicio:Date.now(), fase:'silencio', t0:0, amostras:[] };
+  rodando = true; ult = performance.now(); S.relogio = 0;
+  mostrarInstrucao('Fique em silêncio um instantinho…', 'Estou ouvindo o barulho do ambiente.');
+  falar('Fique em silêncio um instantinho.');
+  requestAnimationFrame(loop);
+}
+function mostrarInstrucao(t, sub){ $('instrucao').innerHTML = esc(t) + (sub ? `<small>${esc(sub)}</small>` : ''); }
+function proximoExercicio(){
+  S.i++;
+  if(S.i >= S.ex.length) return terminar();
+  const e = S.ex[S.i];
+  S.e = e; S.rep = 0; S.notas = []; S.fase = 'intro'; S.t0 = S.relogio;
+  $('hud-passo').textContent = `Exercício ${S.i+1} de ${S.ex.length}`; $('hud-nome').textContent = e.nome;
+  $('intro').hidden = false; $('intro-nome').textContent = e.nome; $('intro-txt').textContent = e.instr; $('intro-extra').textContent = '';
+  mostrarInstrucao(''); $('tempo').textContent = ''; atualizarReps();
+  $('medidor').style.visibility = e.tipo === 'boca' ? 'hidden' : 'visible';
+  S.introPronta = false; falar(`${e.nome}. ${e.instr}`, () => { S.introPronta = true; });
+}
+function atualizarReps(){ $('hud-reps').innerHTML = S.e ? `${Math.min(S.rep + (S.fase === 'faz' ? 1 : 0), S.e.reps)}<small>/${S.e.reps}</small>` : ''; }
+function prepararRep(){
+  const e = S.e; S.fase = 'prepara'; S.t0 = S.relogio; S.r = { voz:0, forte:0, pico:0, contagem:0, ouviu:false, silencio:0, abaixo:0, mov:0 };
+  if(e.tipo === 'frase') S.frase = e.frases[(S.rep + S.i*3) % e.frases.length];
+  const txt = { respiracao:'Prepare-se…', sustentar:'Respire fundo…', sirene:'Respire fundo…', frase:'Leia em voz alta:', silabas:'Respire fundo…', boca:'Olhe a Lili…' }[e.tipo];
+  mostrarInstrucao(txt, e.tipo === 'frase' ? '' : '');
+  if(e.tipo === 'frase') mostrarInstrucao(S.frase, 'Leia em voz alta e forte');
+  falar(e.tipo === 'frase' ? '' : txt);
+}
+function comecarRep(){
+  const e = S.e; S.fase = 'faz'; S.t0 = S.relogio; atualizarReps(); som(880, .15);
+  const fala = { respiracao:'Puxe o ar!', sustentar:`Agora! ${e.som}…`, sirene:`Agora! ${e.som}…`, frase:'', silabas:'Pa, ta, ka!', boca:'' }[e.tipo];
+  if(fala) falar(fala);
+}
+function fecharRep(nota, msg){
+  const e = S.e; S.notas.push(clamp(Math.round(nota), 0, 100)); S.rep++;
+  S.fase = 'descanso'; S.t0 = S.relogio; atualizarReps();
+  const n = S.notas[S.notas.length-1];
+  const elogio = n >= 85 ? ['Muito bem!','Lindo!','Isso mesmo!','Que voz!'][Math.floor(Math.random()*4)] : n >= 55 ? 'Boa! Vamos de novo.' : 'Tudo bem, tente de novo!';
+  mostrarInstrucao(msg || elogio); falar(msg || elogio); if(n >= 55) acerto();
+  Lili.alvoPulo = n >= 85 ? 1 : 0.5; setTimeout(() => Lili.alvoPulo = 0, 400);
+}
+function fecharExercicio(){
+  const e = S.e, nota = S.notas.length ? Math.round(S.notas.reduce((a,b) => a+b, 0)/S.notas.length) : 0;
+  S.res.push({ id:e.id, nome:e.nome, nota, reps:S.notas.length });
+  S.fase = 'feito'; S.t0 = S.relogio;
+  $('intro').hidden = false; $('intro-nome').textContent = nota >= 85 ? 'Excelente!' : nota >= 60 ? 'Muito bem!' : 'Bom esforço!';
+  $('intro-txt').textContent = `${e.nome}: nota ${nota}`; $('intro-extra').innerHTML = `<div class="estrelas">${'★'.repeat(estrelas(nota))}${'☆'.repeat(5-estrelas(nota))}</div>`;
+  falar(`${$('intro-nome').textContent} Nota ${nota}.`); acerto();
+}
+const estrelas = n => n>=90?5:n>=75?4:n>=55?3:n>=35?2:1;
+
+function loop(){
+  if(!rodando) return;
+  requestAnimationFrame(loop);
+  const t = performance.now(), dt = Math.min(100, t - ult); ult = t;
+  if(!S.pausado) S.relogio += dt;
+  lerMicrofone();
+  const W = cv.width, H = cv.height, el = S.relogio - S.t0, e = S.e;
+  g.clearRect(0,0,W,H);
+  // medidor
+  const L = LIMIAR[cfg.sens] || LIMIAR.media;
+  $('nivel').style.width = (mic.nivel*100).toFixed(1) + '%';
+  $('marca').style.left = (L.forte/(L.forte*1.35)*100).toFixed(1) + '%';
+  $('medidor-txt').textContent = mic.forte ? 'forte!' : mic.voz ? 'bom' : '';
+  const ouvindo = S.fase === 'faz' || S.fase === 'silencio';
+  atualizarBoca(t, S.fase === 'faz' && e && e.tipo !== 'boca' && e.tipo !== 'respiracao');
+  Lili.feliz += ((S.fase === 'faz' && mic.forte ? 1 : S.fase === 'descanso' ? 0.7 : 0.3) - Lili.feliz)*0.08;
+  Lili.forma = 'sorriso'; Lili.inflar *= 0.9;
+  if(!S.pausado) passo(dt, el);
+  // guia da sirene
+  let dy = 0;
+  if(e && e.tipo === 'sirene' && S.fase === 'faz'){
+    const p = clamp(el/(e.segundos*1000), 0, 1), sobe = e.direcao === 'sobe', s = Math.min(W,H)/440;
+    g.strokeStyle = '#ffffff33'; g.lineWidth = 10*s; g.lineCap = 'round'; g.beginPath();
+    const x0 = W*0.12, x1 = W*0.88, yA = H*0.8, yB = H*0.15, yAt = q => sobe ? yA + (yB-yA)*q : yB + (yA-yB)*q;
+    g.moveTo(x0, yAt(0)); g.lineTo(x1, yAt(1)); g.stroke();
+    g.strokeStyle = '#3ddc97'; g.beginPath(); g.moveTo(x0, yAt(0)); g.lineTo(x0 + (x1-x0)*p, yAt(p)); g.stroke();
+    g.fillStyle = '#ffd166'; g.beginPath(); g.arc(x0 + (x1-x0)*p, yAt(p), 16*s, 0, Math.PI*2); g.fill();
+    dy = (sobe ? 1 : -1) * (0.5 - p) * 120;
+  }
+  desenharLili(g, W, H, t, { festa: S.fase === 'faz' && mic.forte && e && e.tipo !== 'boca', forma: S.forma, dy });
+}
+
+function passo(dt, el){
+  const e = S.e;
+  if(S.fase === 'silencio'){
+    S.amostras.push(mic.db);
+    if(el > 1800){
+      const ord = [...S.amostras].sort((a,b) => a-b); mic.piso = ord[Math.floor(ord.length*0.5)] ?? -60;
+      proximoExercicio();
+    }
+    return;
+  }
+  if(S.fase === 'intro'){ if(el > 2500 && (S.introPronta || el > 15000)){ $('intro').hidden = true; prepararRep(); } return; }
+  if(S.fase === 'prepara'){
+    const resta = 3 - Math.floor(el/1000);
+    $('tempo').innerHTML = resta > 0 ? `Começa em <b>${resta}</b>` : '';
+    if(e.tipo === 'boca'){ S.forma = null; }
+    if(el > 3000) comecarRep();
+    return;
+  }
+  if(S.fase === 'descanso'){
+    const d = (+cfg.descanso || 4)*1000;
+    $('tempo').innerHTML = `Descanse <b>${Math.max(1, Math.ceil((d - el)/1000))}</b>`; S.forma = null;
+    if(el > d){ if(S.rep >= e.reps) fecharExercicio(); else prepararRep(); }
+    return;
+  }
+  if(S.fase === 'feito'){ if(el > 3500){ $('intro').hidden = true; proximoExercicio(); } return; }
+  if(S.fase !== 'faz') return;
+  const r = S.r, alvo = (e.segundos || 5)*1000;
+  if(mic.voz){ r.voz += dt; r.ouviu = true; r.silencio = 0; } else r.silencio += dt;
+  if(mic.forte) r.forte += dt;
+  r.pico = Math.max(r.pico, mic.nivel);
+
+  if(e.tipo === 'respiracao'){
+    const ins = (e.inspirar || 4)*1000;
+    if(el < ins){ Lili.inflar = 1; mostrarInstrucao('Puxe o ar pelo nariz…', 'enchendo a barriga'); $('tempo').innerHTML = `<b>${Math.ceil((ins - el)/1000)}</b>`; }
+    else { if(!r.soltando){ r.soltando = true; falar('Agora solte, sss…'); }
+      mostrarInstrucao('Solte devagar: "sss…"', 'até acabar o ar'); $('tempo').innerHTML = `<b>${Math.ceil((ins + alvo - el)/1000)}</b>`; Lili.forma = 'bico'; S.forma = 'bico'; }
+    if(el > ins + alvo){ S.forma = null; fecharRep(100); }
+    return;
+  }
+  if(e.tipo === 'sustentar' || e.tipo === 'sirene'){
+    mostrarInstrucao(`"${e.som}…"`, !r.ouviu ? 'Pode começar!' : mic.voz ? (mic.forte ? 'Isso, bem forte!' : 'Mais forte!') : 'Continue!');
+    $('tempo').innerHTML = `Tempo de voz <b>${(r.voz/1000).toFixed(1)}</b> / ${e.segundos} s`;
+    const acabou = r.voz >= alvo || el > alvo + 6000 || (r.ouviu && r.silencio > 1500 && el > 1500);
+    if(acabou){
+      const tempo = clamp(r.voz/alvo, 0, 1), forca = r.voz ? clamp(r.forte/r.voz, 0, 1) : 0;
+      fecharRep(100*(0.7*tempo + 0.3*forca), tempo >= 1 ? null : r.voz < 500 ? 'Não ouvi bem. Vamos tentar mais forte?' : null);
+    }
+    return;
+  }
+  if(e.tipo === 'frase'){
+    mostrarInstrucao(S.frase, !r.ouviu ? 'Leia em voz alta e forte' : mic.voz ? (mic.forte ? 'Isso, bem forte!' : 'Mais forte!') : '');
+    $('tempo').textContent = '';
+    if((r.ouviu && r.voz > 500 && r.silencio > 1100) || el > alvo + 4000){
+      const forca = r.voz ? clamp(r.forte/r.voz*1.4, 0, 1) : 0;
+      fecharRep(r.voz < 300 ? 20 : 50 + 50*forca, r.voz < 300 ? 'Não ouvi. Vamos tentar mais forte?' : null);
+    }
+    return;
+  }
+  if(e.tipo === 'silabas'){
+    if(mic.voz && r.abaixo > 70){ r.contagem++; }
+    r.abaixo = mic.voz ? 0 : r.abaixo + dt;
+    mostrarInstrucao(e.silabas, `${r.contagem} sílabas`);
+    $('tempo').innerHTML = `Faltam <b>${Math.max(0, Math.ceil((alvo - el)/1000))}</b> s`;
+    if(el > alvo){ const esperado = e.segundos*2.5; fecharRep(100*clamp(r.contagem/esperado, 0, 1)); }
+    return;
+  }
+  if(e.tipo === 'boca'){
+    const mv = e.movimentos, cada = (e.segundos || 3)*1000, k = Math.floor(el/cada);
+    if(k >= mv.length){ S.forma = null; fecharRep(100); return; }
+    if(k !== r.mov || el < 40){ r.mov = k; falar(mv[k].txt); }
+    S.forma = mv[k].forma; mostrarInstrucao(mv[k].txt, `${k+1} de ${mv.length}`);
+    $('tempo').innerHTML = `<b>${Math.ceil((cada*(k+1) - el)/1000)}</b>`;
+  }
+}
+
+function terminar(){
+  rodando = false; fecharMicrofone(); if('speechSynthesis' in window) speechSynthesis.cancel();
+  const res = S.res; if(!res.length){ telas('tela-inicio'); return; }
+  const total = Math.round(res.reduce((a,r) => a + r.nota, 0)/res.length);
+  $('fim-nota').textContent = total; $('fim-estrelas').textContent = '★'.repeat(estrelas(total)) + '☆'.repeat(5 - estrelas(total));
+  $('fim-frase').textContent = total >= 85 ? 'Que voz linda hoje! 🎉' : total >= 60 ? 'Muito bem, continue assim!' : 'Cada dia conta. Amanhã tem mais!';
+  $('fim-lista').innerHTML = res.map(r => `<div class="linha-res"><span>${esc(r.nome)}</span><div class="barra"><i style="width:${r.nota}%"></i></div><b>${r.nota}</b></div>`).join('');
+  telas('tela-fim'); falar(`Terminamos! Nota ${total}. ${total >= 60 ? 'Parabéns!' : 'Até amanhã!'}`);
+  const h = carregar('voz_hist', []); h.push({ data:new Date().toISOString(), min:Math.round((Date.now() - S.inicio)/60000), nota:total, exercicios:res }); guardar('voz_hist', h.slice(-200));
+}
+$('btn-sair').onclick = () => { if(S && S.res.length) terminar(); else { rodando = false; fecharMicrofone(); if('speechSynthesis' in window) speechSynthesis.cancel(); telas('tela-inicio'); } };
+$('btn-pausa').onclick = () => { if(!S) return; S.pausado = !S.pausado; $('btn-pausa').textContent = S.pausado ? 'Continuar' : 'Pausar'; if(S.pausado){ mostrarInstrucao('Pausado. Descanse um pouco.'); speechSynthesis.cancel(); } };
+$('btn-pular').onclick = () => { if(!S) return;
+  if(S.fase === 'intro'){ S.introPronta = true; S.t0 -= 3000; }
+  else if(S.fase === 'faz' || S.fase === 'prepara' || S.fase === 'descanso'){ $('intro').hidden = true; S.forma = null; if(S.notas.length) fecharExercicio(); else proximoExercicio(); }
+  else if(S.fase === 'feito'){ S.t0 -= 1e6; } };
+$('btn-fim-ok').onclick = () => { telas('tela-inicio'); atualizarInicio(); };
+
+/* ---------- início, configurações e histórico ---------- */
+function atualizarInicio(){ const n = lista.filter(e => e.ativo !== false).length; $('resumo').textContent = `${n} exercícios · cerca de ${Math.max(3, Math.round(n*1.6))} min`; }
+$('btn-comecar').onclick = comecar;
+$('btn-config').onclick = () => { renderLista(); telas('tela-config'); };
+$('btn-historico').onclick = () => {
+  const h = carregar('voz_hist', []);
+  $('hist-lista').innerHTML = h.length ? [...h].reverse().slice(0,60).map(s => { const d = new Date(s.data);
+    return `<div class="sessao"><span>${d.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'short'})} · ${d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})} · ${s.min} min</span><b>${s.nota}</b></div>`; }).join('')
+    : '<p style="color:var(--suave)">Nenhuma sessão ainda.</p>';
+  telas('tela-historico');
+};
+document.querySelectorAll('[data-voltar]').forEach(b => b.onclick = () => { atualizarInicio(); telas('tela-inicio'); });
+const liga = (id, k, tipo) => { const el = $(id); if(tipo === 'check') el.checked = cfg[k]; else el.value = cfg[k];
+  el.onchange = () => { cfg[k] = tipo === 'check' ? el.checked : el.value; guardar('voz_cfg', cfg); }; };
+liga('cfg-voz','voz','check'); liga('cfg-sens','sens'); liga('cfg-descanso','descanso');
+function renderLista(){
+  $('lista').innerHTML = lista.map((e,i) => `
+    <li class="item ${e.ativo === false ? 'off' : ''}" data-i="${i}">
+      <input type="checkbox" data-a="tog" ${e.ativo !== false ? 'checked' : ''} aria-label="Fazer este exercício">
+      <div class="info"><b>${esc(e.nome)}</b><small>${esc(TIPO_TXT[e.tipo] || '')}</small></div>
+      <label class="num">rep<input type="number" min="1" max="30" data-a="reps" value="${e.reps}"></label>
+      <label class="num">seg<input type="number" min="1" max="60" data-a="segundos" value="${e.segundos}"></label>
+      <button data-a="up" aria-label="Subir">↑</button><button data-a="down" aria-label="Descer">↓</button>
+    </li>`).join('');
+}
+$('lista').addEventListener('click', ev => {
+  const a = ev.target.dataset.a; if(!a || a === 'reps' || a === 'segundos') return;
+  const i = +ev.target.closest('li').dataset.i;
+  if(a === 'tog') lista[i].ativo = ev.target.checked;
+  if(a === 'up' && i > 0) [lista[i-1], lista[i]] = [lista[i], lista[i-1]];
+  if(a === 'down' && i < lista.length-1) [lista[i+1], lista[i]] = [lista[i], lista[i+1]];
+  guardar('voz_lista', lista); renderLista();
+});
+$('lista').addEventListener('change', ev => {
+  const a = ev.target.dataset.a; if(a !== 'reps' && a !== 'segundos') return;
+  const i = +ev.target.closest('li').dataset.i; lista[i][a] = clamp(+ev.target.value || 1, 1, a === 'reps' ? 30 : 60);
+  guardar('voz_lista', lista); renderLista();
+});
+$('btn-padrao').onclick = () => { if(confirm('Voltar para os exercícios padrão?')){ lista = clone(PADRAO); guardar('voz_lista', lista); renderLista(); } };
+if('speechSynthesis' in window) speechSynthesis.getVoices();
+atualizarInicio();
+
+/* ---------- aplicativo instalável ---------- */
+let pedido = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); pedido = e; $('btn-instalar').hidden = false; });
+$('btn-instalar').onclick = async () => { if(!pedido) return; pedido.prompt(); await pedido.userChoice; pedido = null; $('btn-instalar').hidden = true; };
+if('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+window.__voz = { Lili, desenharLili, mic, get S(){ return S; } };
+</script>
+</body>
+</html>
