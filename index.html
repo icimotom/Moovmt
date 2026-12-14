@@ -387,7 +387,7 @@ body{background:
   </div>
 </section>
 
-<script src="visual.js"></script>
+<script src="visual.js?v=4"></script>
 <script type="module">
 /* ====================================================================
    Movimento v1 — pose pela câmera com MediaPipe, tudo no navegador.
@@ -505,7 +505,7 @@ let rotina = carregar('fisiot_rotina', PADRAO);
 })();
 const cfg = Object.assign({voz:true, ritmo:false, bpm:60, esqueleto:true, camera:'user', modelo:'lite', remedio:true,
   tema:'atual', visCores:'amarelo', visEsp:3, visPernas:'auto', visAmpliar:true, visCamInicio:true, visRecorte:false, visPersonagem:'flor', visCenario:'jardim'}, carregar('fisiot_cfg', {}));
-if(window.Visual) Visual.migrar(cfg);
+if(window.Visual && Visual.migrar) Visual.migrar(cfg);
 
 /* ---------- voz e sons ---------- */
 let ultimaFala = 0;
@@ -1005,7 +1005,7 @@ const liga = (id, k, tipo) => { const el=$(id); if(tipo==='check') el.checked=cf
   el.onchange = () => { cfg[k] = tipo==='check' ? el.checked : tipo==='num' ? +el.value : el.value; guardar('fisiot_cfg', cfg); }; };
 liga('cfg-voz','voz','check'); liga('cfg-ritmo','ritmo','check'); liga('cfg-bpm','bpm','num');
 liga('cfg-esqueleto','esqueleto','check'); liga('cfg-remedio','remedio','check'); liga('cfg-camera','camera'); liga('cfg-modelo','modelo');
-if(window.Visual){ // aparência do treino: boneco e fundo separados, com prévia animada
+if(window.Visual && Visual.BONECOS){ // aparência do treino: boneco e fundo separados, com prévia animada
   const op = (id, lista) => { $(id).innerHTML = lista.map(([v,t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join(''); };
   op('cfg-visBoneco', Visual.BONECOS.map(b => [b.id, b.nome]));
   op('cfg-visFundo', Visual.FUNDOS.map(f => [f.id, f.nome]));

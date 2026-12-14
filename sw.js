@@ -1,6 +1,6 @@
 // Movimento — guarda o app e o detector do corpo no celular para funcionar sem internet.
-const VERSAO = 'movimento-v6';
-const BASE = ['./', './index.html', './visual.js', './manifest.webmanifest', './icone-192.png', './icone-512.png', './icone-maskable.png'];
+const VERSAO = 'movimento-v7';
+const BASE = ['./', './index.html', './visual.js?v=4', './manifest.webmanifest', './icone-192.png', './icone-512.png', './icone-maskable.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSAO).then(c => c.addAll(BASE)).then(() => self.skipWaiting()));
