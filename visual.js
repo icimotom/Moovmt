@@ -9,22 +9,22 @@
 
 /* ---------- catálogo ---------- */
 const BONECOS = [
-  {id:'pontos',    nome:'Pontos (como era)',                 desc:'Os pontos do corpo ligados por linhas finas.'},
-  {id:'boneco',    nome:'Boneco de uma cor (alto contraste)', desc:'Boneco grosso de uma cor só. Bom para quem enxerga pouco.'},
-  {id:'colorido',  nome:'Boneco colorido',                   desc:'Cada lado do corpo tem uma cor.'},
-  {id:'neon',      nome:'Boneco neon',                       desc:'Linhas brilhantes, como numa pista de dança.'},
-  {id:'suave',     nome:'Boneco suave',                      desc:'Cores calmas, com contorno branco.'},
-  {id:'silhueta',  nome:'Silhueta (com acessórios)',         desc:'O corpo vira uma sombra de uma cor só. Dá para vestir luvas, chapéu, perucas…'},
-  {id:'destaque',  nome:'Só a parte do exercício',           desc:'Mostra apenas o braço, a perna ou o tronco que o exercício usa.'},
-  {id:'flor',      nome:'Dona Flor',          desc:'Vovó de óculos e coque.'},
-  {id:'ze',        nome:'Seu Zé',             desc:'Vovô de bigode.'},
-  {id:'vovo_ursa', nome:'Vovó Ursa',          desc:'Ursa de óculos, vestido e colar.'},
-  {id:'urso',      nome:'Ursinho',            desc:'Ursinho de camiseta.'},
-  {id:'dino',      nome:'Dinossauro',         desc:'Dinossauro verde com espinhos e rabo.'},
-  {id:'elfo',      nome:'Elfo da floresta',   desc:'Elfo de orelhas pontudas e coroa de folhas.'},
-  {id:'orelhudo',  nome:'Orelha pontuda',     desc:'Cabelo reto, sobrancelhas arqueadas e orelhas pontudas.'},
-  {id:'maga',      nome:'Maga',               desc:'Maga de olhos grandes, chapéu, capa e varinha.'},
-  {id:'robo',      nome:'Robô',               desc:'Robô de lata com antena.'}
+  {id:'colorido',  nome:'Corpo colorido (recomendado)',       desc:'Corpo com formato de gente. Cada lado tem uma cor, com contorno branco para dar contraste.'},
+  {id:'boneco',    nome:'Corpo de uma cor (alto contraste)',  desc:'Corpo de uma cor só, forte, sobre o fundo. Bom para quem enxerga pouco.'},
+  {id:'suave',     nome:'Corpo em tons suaves',               desc:'Corpo com formato de gente, em cores calmas.'},
+  {id:'silhueta',  nome:'Silhueta',                           desc:'O corpo vira uma sombra de uma cor só, com contorno.'},
+  {id:'neon',      nome:'Linhas neon',                        desc:'Linhas brilhantes, como numa pista de dança.'},
+  {id:'destaque',  nome:'Só a parte do exercício',            desc:'Mostra apenas o braço, a perna ou o tronco que o exercício usa.'},
+  {id:'pontos',    nome:'Pontos (como era)',                  desc:'Os pontos do corpo ligados por linhas finas.'},
+  {id:'flor',      nome:'Dona Flor',        divertido:true, desc:'Vovó de óculos e coque.'},
+  {id:'ze',        nome:'Seu Zé',           divertido:true, desc:'Vovô de bigode.'},
+  {id:'vovo_ursa', nome:'Vovó Ursa',        divertido:true, desc:'Ursa de óculos, vestido e colar.'},
+  {id:'urso',      nome:'Ursinho',          divertido:true, desc:'Ursinho de camiseta.'},
+  {id:'dino',      nome:'Dinossauro',       divertido:true, desc:'Dinossauro verde com espinhos e rabo.'},
+  {id:'elfo',      nome:'Elfo da floresta', divertido:true, desc:'Elfo de orelhas pontudas e coroa de folhas.'},
+  {id:'orelhudo',  nome:'Orelha pontuda',   divertido:true, desc:'Cabelo reto, sobrancelhas arqueadas e orelhas pontudas.'},
+  {id:'maga',      nome:'Maga',             divertido:true, desc:'Maga de olhos grandes, chapéu, capa e varinha.'},
+  {id:'robo',      nome:'Robô',             divertido:true, desc:'Robô de lata com antena.'}
 ];
 const FUNDOS = [
   {id:'camera',           nome:'Câmera',                      video:true},
@@ -65,6 +65,8 @@ const PERSONAGENS = {
   robo:      {pele:'#b8c4cc', camisa:'#9fb0bb', calca:'#b8c4cc', canela:'#b8c4cc', sapato:'#5f6d78', cabelo:'#7d8b96'}
 };
 const FIGURAS = new Set(['boneco','colorido','neon','suave','silhueta']);
+const CORPOS = new Set(['boneco','colorido','suave','silhueta']);
+const ESP_K = {1:0.75, 2:0.88, 3:1, 4:1.15};
 const ESPESSURA = {1:0.13, 2:0.19, 3:0.26, 4:0.34};
 
 /* ---------- utilidades ---------- */
@@ -150,11 +152,11 @@ function zerar(){
 }
 zerar();
 
-const bonecoId = () => BONECOS.some(b => b.id === cfg.visBoneco) ? cfg.visBoneco : 'pontos';
+const bonecoId = () => { const b = BONECOS.find(x => x.id === cfg.visBoneco); return !b ? 'pontos' : (b.divertido && !cfg.visDivertidos) ? 'colorido' : b.id; };
 const fundoInfo = () => FUNDOS.find(f => f.id === cfg.visFundo) || FUNDOS[0];
 const coresBoneco = () => CORES[cfg.visCores] || CORES.amarelo;
 const espessura = () => ESPESSURA[cfg.visEsp] || ESPESSURA[3];
-const acessorios = () => new Set(Array.isArray(cfg.visAcessorios) ? cfg.visAcessorios : []);
+const acessorios = () => new Set(cfg.visDivertidos && Array.isArray(cfg.visAcessorios) ? cfg.visAcessorios : []);
 const semVideo = () => !fundoInfo().video;
 
 /* ---------- cabeça: tamanho pelas orelhas, inclinação e giro pelo rosto ---------- */
@@ -311,6 +313,99 @@ function figura(g, P, o, E){
     }
   });
   if(ac.has('luvas')) luvas(g, P, sw);
+}
+
+/* ---------- corpo com formato de gente (membros afinando, tronco com cintura) ---------- */
+// segmento que afina: círculo de raio ra em a, raio rb em b, ligados pelas tangentes
+function seg(g, a, b, ra, rb){
+  const dx = b.x-a.x, dy = b.y-a.y, L = Math.hypot(dx,dy);
+  g.beginPath();
+  if(L < 1){ g.arc(a.x, a.y, Math.max(ra,rb,0.5), 0, Math.PI*2); return; }
+  const tn = Math.atan2(dx, -dy);                        // ângulo da normal (d girado 90°)
+  const nx = Math.cos(tn), ny = Math.sin(tn);
+  g.moveTo(a.x + nx*ra, a.y + ny*ra); g.lineTo(b.x + nx*rb, b.y + ny*rb);
+  g.arc(b.x, b.y, Math.max(rb,0.5), tn, tn + Math.PI, true);
+  g.lineTo(a.x - nx*ra, a.y - ny*ra);
+  g.arc(a.x, a.y, Math.max(ra,0.5), tn + Math.PI, tn, true);
+  g.closePath();
+}
+function caminhoTronco(g, P, u, k, extra){
+  const h = quadril(P, u), om = mid(P[11],P[12]), qm = mid(h[0],h[1]);
+  let dx = qm.x-om.x, dy = qm.y-om.y; const T = Math.hypot(dx,dy) || u; dx /= T; dy /= T;
+  const nx = -dy, ny = dx;                                  // perpendicular à coluna
+  const lado = (P[11].x-P[12].x)*nx + (P[11].y-P[12].y)*ny >= 0 ? 1 : -1;   // de que lado fica o ombro esquerdo
+  const sw = ok(P,11,0.3) && ok(P,12,0.3) ? dist(P[11],P[12]) : 0, hw = dist(h[0],h[1]);
+  const hs = (Math.max(sw/2 + 0.03*u, 0.26*u))*k + extra, hh = (Math.max(hw/2 + 0.09*u, 0.25*u))*k + extra, hc = Math.min(hs, hh)*0.88 + extra*0.12;
+  const pt = (base, t, w) => ({x:base.x + dx*t + nx*w*lado, y:base.y + dy*t + ny*w*lado});
+  const topo = pt(om, -0.13*u - extra, 0), cint = lerp(om, qm, 0.58);
+  const S1 = pt(om, 0.06*u, hs), S2 = pt(om, 0.06*u, -hs), C1 = pt(cint, 0, hc), C2 = pt(cint, 0, -hc), Q1 = pt(qm, 0.04*u, hh), Q2 = pt(qm, 0.04*u, -hh);
+  const fundo = pt(qm, 0.2*u + extra, 0), cS1 = pt(om, T*0.3, hs*0.98), cS2 = pt(om, T*0.3, -hs*0.98);
+  g.beginPath(); g.moveTo(S1.x, S1.y);
+  g.quadraticCurveTo(cS1.x, cS1.y, C1.x, C1.y); g.quadraticCurveTo(pt(cint, T*0.25, hc*1.05).x, pt(cint, T*0.25, hc*1.05).y, Q1.x, Q1.y);
+  g.quadraticCurveTo(pt(qm, 0.22*u + extra, hh*0.85).x, pt(qm, 0.22*u + extra, hh*0.85).y, fundo.x, fundo.y);
+  g.quadraticCurveTo(pt(qm, 0.22*u + extra, -hh*0.85).x, pt(qm, 0.22*u + extra, -hh*0.85).y, Q2.x, Q2.y);
+  g.quadraticCurveTo(pt(cint, T*0.25, -hc*1.05).x, pt(cint, T*0.25, -hc*1.05).y, C2.x, C2.y); g.quadraticCurveTo(cS2.x, cS2.y, S2.x, S2.y);
+  g.quadraticCurveTo(pt(om, -0.1*u - extra, -hs*0.55).x, pt(om, -0.1*u - extra, -hs*0.55).y, topo.x, topo.y);
+  g.quadraticCurveTo(pt(om, -0.1*u - extra, hs*0.55).x, pt(om, -0.1*u - extra, hs*0.55).y, S1.x, S1.y);
+  g.closePath();
+}
+function corpoHumano(g, P, o, E){
+  const u = escala(P), k = (ESP_K[cfg.visEsp] || 1) * (E.troncoCheio ? 1.08 : 1), cont = (E.contorno ?? 0.04)*u;
+  const at = ativosDe(o), ac = acessorios(), H = cabeca(P, u), h = quadril(P, u);
+  const cruz = pernasCruzadas(P) && (cfg.visPernas || 'auto') === 'auto';
+  const om = mid(P[11],P[12]);
+  // partes: [a, b, raio em a, raio em b, cor, grupo, transparência]
+  const partes = { pernas:[], bracos:[], maos:[] };
+  [[23,25,27,31,E.corE],[24,26,28,32,E.corD]].forEach(([q,j,t,pe,cor]) => {
+    if(pernaOk(P,q,j,o)) partes.pernas.push([P[q], P[j], 0.2*u*k, 0.13*u*k, cor, q+'-'+j, 1]);
+    if(pernaOk(P,j,t,o)){ partes.pernas.push([P[j], P[t], 0.13*u*k, 0.08*u*k, cor, j+'-'+t, cruz ? 0.35 : 1]);
+      if(!cruz && ok(P,pe,0.5)) partes.pernas.push([P[t], P[pe], 0.075*u*k, 0.055*u*k, cor, '', 1]); }
+  });
+  [[11,13,15,19,E.corE],[12,14,16,20,E.corD]].forEach(([s1,e,w,d,cor]) => {
+    if(ok(P,s1,0.4) && ok(P,e,0.4)) partes.bracos.push([P[s1], P[e], 0.15*u*k, 0.1*u*k, cor, s1+'-'+e, 1]);
+    if(ok(P,e,0.4) && ok(P,w,0.4)){ partes.bracos.push([P[e], P[w], 0.1*u*k, 0.07*u*k, cor, e+'-'+w, 1]);
+      partes.maos.push([P[w], maoCentro(P, w, d), 0.07*u*k, 0.08*u*k, cor, '', 1]); }
+  });
+  const pescoco = H ? [om, lerp(om, H.c, 0.55), 0.12*u*k, 0.1*u*k] : null;
+  const cabecaForma = (extra) => { if(!H) return; g.beginPath(); g.ellipse(H.c.x, H.c.y, H.r*0.84 + extra, H.r + extra, H.tilt, 0, Math.PI*2); };
+  const pinta = cor => { g.fillStyle = cor; g.fill(); };
+  acessoriosAtras(g, H, ac);
+  // destaque da parte do exercício (atrás de tudo)
+  if(E.corAtivo){
+    g.globalAlpha = 0.85;
+    [...partes.pernas, ...partes.bracos].forEach(([a,b,ra,rb,,id]) => { if(at.ossos.has(id)){ seg(g, a, b, ra + 0.1*u, rb + 0.1*u); pinta(E.corAtivo); } });
+    if(at.tronco){ caminhoTronco(g, P, u, k, 0.1*u); pinta(E.corAtivo); }
+    if(at.cabeca){ cabecaForma(0.12*u); pinta(E.corAtivo); }
+    g.globalAlpha = 1;
+  }
+  // contorno de tudo junto (fica como uma silhueta limpa)
+  if(E.corContorno && cont > 0){
+    [...partes.pernas, ...partes.bracos, ...partes.maos].forEach(([a,b,ra,rb,,,al]) => { if(al < 1) return; seg(g, a, b, ra + cont, rb + cont); pinta(E.corContorno); });
+    caminhoTronco(g, P, u, k, cont); pinta(E.corContorno);
+    if(pescoco){ seg(g, pescoco[0], pescoco[1], pescoco[2] + cont, pescoco[3] + cont); pinta(E.corContorno); }
+    cabecaForma(cont); pinta(E.corContorno);
+  }
+  partes.pernas.forEach(([a,b,ra,rb,cor,,al]) => { g.globalAlpha = al; seg(g, a, b, ra, rb); pinta(cor); });
+  g.globalAlpha = 1;
+  caminhoTronco(g, P, u, k, 0); pinta(E.corTronco);
+  acessoriosRoupa(g, P, o, u, ac, h);
+  acessoriosCabelo(g, H, ac);
+  if(pescoco){ seg(g, ...pescoco); pinta(E.corCabeca); }
+  cabecaForma(0); pinta(E.corCabeca);
+  acessoriosFrente(g, H, ac);
+  // braços na frente do tronco, com uma linha fina separando
+  const sep = E.corSeparacao || E.corContorno;
+  [[11,13,E.corE],[12,14,E.corD]].forEach(([s1,e,cor]) => {        // braço inteiro de um lado: contorno, ombro arredondado, depois cor
+    const lado = [...partes.bracos, ...partes.maos].filter(([a]) => a === P[s1] || a === P[e] || a === P[s1 === 11 ? 15 : 16]);
+    if(!lado.length) return;
+    if(sep) lado.forEach(([a,b,ra,rb]) => { seg(g, a, b, ra + cont*0.7, rb + cont*0.7); pinta(sep); });
+    if(ok(P,s1,0.4)){ seg(g, P[s1], P[s1], 0.16*u*k, 0.16*u*k); pinta(cor); }
+    lado.forEach(([a,b,ra,rb]) => { seg(g, a, b, ra, rb); pinta(cor); });
+  });
+  if(ac.has('luvas')) luvas(g, P, u);
+  if(cfg.visArticulacoes){
+    [11,12,13,14,15,16,23,24,25,26,27,28].forEach(i => { if(ok(P,i,0.5) && (i < 23 || pernaOk(P, i, i, o))){ bola(g, P[i], 0.05*u, 'rgba(20,24,32,.75)'); bola(g, P[i], 0.035*u, '#ffffff'); } });
+  }
 }
 
 /* ---------- pontos (como era), em qualquer fundo ---------- */
@@ -657,10 +752,71 @@ function poseDemo(W, H, t){
   return { P, lado: ladoE ? 'L' : 'R' };
 }
 
+/* ---------- posição de referência antes de cada exercício ---------- */
+// pose em unidades u, com origem no meio dos ombros (de frente) ou no quadril (de lado); lado esquerdo da pessoa em +x
+function poseBase(tipo){
+  const P = Array.from({length:33}, () => ({x:0, y:0, v:0.99}));
+  const S = (i, x, y, v=0.99) => { P[i] = {x, y, v}; };
+  const cabecaFrente = (cx, cy) => { S(0,cx,cy-0.62); S(7,cx+0.27,cy-0.66); S(8,cx-0.27,cy-0.66); S(2,cx+0.12,cy-0.72); S(5,cx-0.12,cy-0.72); S(9,cx+0.08,cy-0.5); S(10,cx-0.08,cy-0.5); };
+  const lado = pares => pares.forEach(([l,r,x,y]) => { S(l,x,y); S(r,x+0.03,y-0.02,0.3); });
+  if(tipo === 'flexao'){       // de lado, braços esticados, corpo reto
+    lado([[11,12,0.9,-0.25],[13,14,0.92,0.4],[15,16,0.95,1.02],[19,20,1.05,1.05],[23,24,0,0],[25,26,-0.9,0.3],[27,28,-1.75,0.55],[31,32,-1.85,0.62],[7,8,1.15,-0.5],[2,5,1.3,-0.55],[9,10,1.3,-0.42]]); S(0,1.38,-0.48);
+  } else if(tipo === 'prancha'){
+    lado([[11,12,0.95,-0.35],[13,14,0.98,0.3],[15,16,1.55,0.32],[19,20,1.68,0.32],[23,24,0,-0.05],[25,26,-0.9,0.18],[27,28,-1.75,0.38],[31,32,-1.85,0.45],[7,8,1.2,-0.55],[2,5,1.35,-0.6],[9,10,1.35,-0.47]]); S(0,1.42,-0.52);
+  } else if(tipo === 'abdominal'){    // deitada de costas, joelhos dobrados
+    lado([[11,12,1.45,-0.05],[13,14,1.0,-0.1],[15,16,0.55,-0.1],[19,20,0.42,-0.1],[23,24,0,0],[25,26,-0.55,-0.7],[27,28,-1.05,0],[31,32,-1.25,0],[7,8,1.85,-0.12],[2,5,1.95,-0.25],[9,10,2.0,-0.1]]); S(0,2.05,-0.2);
+  } else if(tipo === 'agachamento' || tipo === 'em_pe_lado'){
+    lado([[11,12,0.02,-1.45],[13,14,0.05,-0.8],[15,16,0.12,-0.2],[19,20,0.15,-0.1],[23,24,0,0],[25,26,0.03,0.85],[27,28,0,1.7],[31,32,0.3,1.75],[7,8,0,-2.05],[2,5,0.15,-2.15],[9,10,0.16,-1.95]]); S(0,0.2,-2.05);
+  } else {                      // de frente: sentada, em pé ou posição do cavalo
+    cabecaFrente(0, 0);
+    S(11,0.5,0); S(12,-0.5,0); S(13,0.6,0.6); S(14,-0.6,0.6); S(15,0.58,1.15); S(16,-0.58,1.15); S(19,0.58,1.3); S(20,-0.58,1.3);
+    S(23,0.33,1.3); S(24,-0.33,1.3);
+    if(tipo === 'em_pe'){ S(25,0.32,2.15); S(26,-0.32,2.15); S(27,0.32,3.0); S(28,-0.32,3.0); S(31,0.38,3.1); S(32,-0.38,3.1); }
+    else if(tipo === 'cavalo'){ S(25,0.95,1.75); S(26,-0.95,1.75); S(27,1.0,2.45); S(28,-1.0,2.45); S(31,1.15,2.5); S(32,-1.15,2.5); }
+    else { S(25,0.43,1.58); S(26,-0.43,1.58); S(27,0.41,2.35); S(28,-0.41,2.35); S(31,0.47,2.45); S(32,-0.47,2.45); }
+  }
+  return P;
+}
+function tipoReferencia(ex){
+  if(!ex) return 'sentada';
+  if(['flexao','prancha','abdominal','agachamento'].includes(ex.id)) return ex.id;
+  if(ex.id === 'cavalo') return 'cavalo';
+  if(ex.id === 'marcha_em_pe' || ex.id === 'em_pe_reta') return 'em_pe';
+  return 'sentada';
+}
+function referencia(g, ex, P, o, certo){
+  const tipo = tipoReferencia(ex), lateral = ['flexao','prancha','abdominal','agachamento'].includes(tipo);
+  const B = poseBase(tipo), A = o.area || {x:0, y:0, w:o.W, h:o.H};
+  let u, ox, oy, esp = 1;
+  const temP = P && (ok(P,11,0.4) || ok(P,12,0.4));
+  if(temP){
+    if(lateral){
+      const l = (P[11].v||0) + (P[23].v||0) >= (P[12].v||0) + (P[24].v||0) ? [11,23] : [12,24];
+      const o2 = P[l[0]], q = ok(P,l[1],0.4) ? P[l[1]] : {x:o2.x, y:o2.y + escala(P)};
+      ox = q.x; oy = q.y; u = Math.max(dist(o2, q), 8)/Math.max(dist(B[11], B[23]), 0.1);
+      if((o2.x - q.x)*(B[11].x - B[23].x) < 0) esp = -1;
+    } else { const om = mid(P[11],P[12]); ox = om.x; oy = om.y; u = Math.max(dist(P[11],P[12]), escala(P)*0.8); }
+  } else {
+    u = A.h*(lateral ? 0.11 : 0.13); ox = A.x + A.w/2; oy = A.y + A.h*(lateral ? 0.62 : 0.32);
+  }
+  const R = B.map(p => ({x:ox + p.x*u*esp, y:oy + p.y*u, v:p.v}));
+  // desenha o corpo de referência inteiro numa camada e depois aplica transparência uniforme
+  if(!st.rc || st.rc.width !== o.W || st.rc.height !== o.H){ st.rc = novoCanvas(o.W, o.H); st.rg = st.rc.getContext('2d'); }
+  const rg = st.rg; rg.setTransform(g.getTransform()); rg.clearRect(-1e5,-1e5,2e5,2e5);
+  const salvo = { r:st.r, tilt:st.tilt }; st.r = null;
+  const cor = '#ffffff';
+  const keep = cfg.visPernas; cfg.visPernas = 'sempre';
+  corpoHumano(rg, R, {W:o.W, H:o.H, area:A}, { corE:cor, corD:cor, corTronco:cor, corCabeca:cor, corContorno:null, contorno:0 });
+  cfg.visPernas = keep; Object.assign(st, salvo);
+  g.save(); g.setTransform(1,0,0,1,0,0);
+  g.shadowColor = certo ? '#3ddc97' : '#123a66'; g.shadowBlur = Math.max(o.W,o.H)*0.025; g.globalAlpha = certo ? 0.6 : 0.5;
+  g.drawImage(st.rc, 0, 0); g.shadowBlur = 0; g.globalAlpha = certo ? 0.25 : 0.2; g.drawImage(st.rc, 0, 0); g.restore();
+}
+
 /* ---------- estilo de cada boneco de linhas ---------- */
 function estilo(B){
   const cb = coresBoneco();
-  if(B === 'boneco')   return { corE:cb.cor, corD:cb.cor, corTronco:cb.cor, corCabeca:cb.cor, corRosto:cb.fundo, corContorno:null, contorno:0, corAtivo:cb.destaque, corLado:cb.destaque };
+  if(B === 'boneco')   return { corE:cb.cor, corD:cb.cor, corTronco:cb.cor, corCabeca:cb.cor, corRosto:cb.fundo, corContorno:null, contorno:0.035, corSeparacao:cb.fundo, corAtivo:cb.destaque, corLado:cb.destaque };
   if(B === 'colorido') return { corE:'#ff5d8f', corD:'#19c3b9', corTronco:'#ffd23f', corCabeca:'#ffd23f', corRosto:'#2a1458', corContorno:'#ffffff', corAtivo:'rgba(255,255,255,.45)' };
   if(B === 'suave')    return { corE:'#7aa7e0', corD:'#e79ab8', corTronco:'#f4c46b', corCabeca:'#f4c46b', corRosto:'#5b4636', corContorno:'#ffffff', corAtivo:'rgba(255,255,255,.6)' };
   if(B === 'neon')     return { neon:true, corE:'#00e5ff', corD:'#ff3df2', corTronco:'#ffe600', corCabeca:'#ffe600' };
@@ -688,7 +844,8 @@ function desenharBoneco(g, P, o){
     if(ac.size){ acessoriosRoupa(g, P, o, u, ac, quadril(P, u)); acessoriosCabelo(g, H, ac); acessoriosFrente(g, H, ac); if(ac.has('luvas')) luvas(g, P, u); }
     return;
   }
-  const E = estilo(B); if(E) figura(g, P, o, E);
+  const E = estilo(B); if(!E) return;
+  if(CORPOS.has(B)) corpoHumano(g, P, o, E); else figura(g, P, o, E);
 }
 
 /* ---------- desenho de um quadro ---------- */
@@ -700,7 +857,9 @@ function desenharTema(g, P, o, fundoA){
   if(F.video && B === 'destaque' && F.id === 'camera') g.drawImage(fundoGuardado('vinheta', o.W, o.H, fundoVinheta), 0, 0);
   const zoom = !F.video && cfg.visAmpliar !== false && !st.camVisivel && P;
   if(zoom){ calcularZoom(P, o); if(st.cx != null) aplicarZoom(g, o); }
-  if(P) desenharBoneco(g, P, o);
+  if(o.prep){ /* preparação: só a câmera, sem nada se mexendo por cima */ }
+  else if(o.fase === 'pose' || o.fase === 'intro'){ referencia(g, o.ex, P, o, o.fase === 'pose' && o.naPosicao); if(P && o.fase === 'pose'){ g.globalAlpha = 0.75; pontos(g, P, o); g.globalAlpha = 1; } }
+  else if(P) desenharBoneco(g, P, o);
   else if(!F.video && !st.camVisivel){
     const d = poseDemo(o.W, o.H, o.t || 0);
     g.save(); g.globalAlpha = 0.25; g.setTransform(1,0,0,1,0,0);
@@ -746,8 +905,9 @@ function migrar(c){
 
 /* ---------- API usada pelo app ---------- */
 const Visual = {
-  BONECOS, FUNDOS, ACESSORIOS, CORES, FIGURAS, PERSONAGENS,
+  BONECOS, FUNDOS, ACESSORIOS, CORES, FIGURAS, CORPOS, PERSONAGENS,
   migrar,
+  referencia(g, ex, P, o, certo){ referencia(g, ex, P, Object.assign({area:areaVisivel(o)}, o), certo); },
   ativo(c){ return !!c && !(((c.visBoneco || 'pontos') === 'pontos') && ((c.visFundo || 'camera') === 'camera')); },
   precisaMascara(c){ return !!c && (c.visFundo === 'camera_desfocada' || (c.visBoneco === 'silhueta' && !!c.visRecorte)); },
   semVideo(c){ const f = FUNDOS.find(x => x.id === c.visFundo); return !!f && !f.video; },
@@ -768,7 +928,7 @@ const Visual = {
     const agora = performance.now(), dt = Math.min(200, agora - st.ultQuadro); st.ultQuadro = agora;
     st.semPessoa = P ? 0 : st.semPessoa + dt;
     if(semVideo()){
-      st.camVisivel = cfg.visCamInicio !== false && ((o.t || 0) < 7000 || st.semPessoa > 2500);
+      st.camVisivel = !!o.prep || (cfg.visCamInicio !== false && st.semPessoa > 2500);
       st.fundoA += ((st.camVisivel ? 0 : 1) - st.fundoA)*0.12;
     }
     marcarClasses();

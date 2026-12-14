@@ -201,6 +201,9 @@ body{background:
 #vis-ajustes label.largo{display:flex;align-items:center;gap:10px}
 #vis-ajustes label.largo select{flex:1;min-width:0;width:100%}
 #btn-rotina{flex-direction:column;align-items:flex-start;gap:4px}
+.preparando .medidor,.preparando .contador,.preparando #hud-dica,.preparando .balao{display:none!important}
+.preparando .cartao-intro{inset:calc(108px + env(safe-area-inset-top)) 5% auto 5%;background:#101820e6}
+.preparando .contagem{color:var(--menta)}
 </style>
 </head>
 <body>
@@ -249,6 +252,8 @@ body{background:
       <label data-quando="espessura">Espessura <select id="cfg-visEsp"><option value="1">Fina</option><option value="2">Média</option><option value="3">Grossa</option><option value="4">Bem grossa</option></select></label>
       <label data-quando="pernas">Pernas <select id="cfg-visPernas"><option value="auto">Automático</option><option value="sempre">Sempre</option><option value="nunca">Não mostrar</option></select></label>
       <div class="largo acess" data-quando="acessorios"><span>Acessórios</span><div id="vis-acessorios"></div></div>
+      <label class="largo" data-quando="articulacoes"><input type="checkbox" id="cfg-visArticulacoes"> Mostrar as articulações (pontinhos nos ombros, cotovelos, joelhos…)</label>
+      <label class="largo"><input type="checkbox" id="cfg-visDivertidos"> Mostrar personagens e acessórios divertidos</label>
       <label class="largo" data-quando="semvideo"><input type="checkbox" id="cfg-visAmpliar"> Boneco grande no centro da tela</label>
       <label class="largo" data-quando="semvideo"><input type="checkbox" id="cfg-visCamInicio"> Mostrar a câmera no começo, para se posicionar</label>
       <label class="largo" data-quando="recorte"><input type="checkbox" id="cfg-visRecorte"> Formato real do corpo (mais pesado para o celular)</label>
@@ -387,7 +392,7 @@ body{background:
   </div>
 </section>
 
-<script src="visual.js?v=4"></script>
+<script src="visual.js?v=5"></script>
 <script type="module">
 /* ====================================================================
    Movimento v1 — pose pela câmera com MediaPipe, tudo no navegador.
@@ -504,7 +509,7 @@ let rotina = carregar('fisiot_rotina', PADRAO);
   if(mudou) guardar('fisiot_rotina', rotina);
 })();
 const cfg = Object.assign({voz:true, ritmo:false, bpm:60, esqueleto:true, camera:'user', modelo:'lite', remedio:true,
-  tema:'atual', visCores:'amarelo', visEsp:3, visPernas:'auto', visAmpliar:true, visCamInicio:true, visRecorte:false, visPersonagem:'flor', visCenario:'jardim'}, carregar('fisiot_cfg', {}));
+  tema:'atual', visCores:'amarelo', visEsp:3, visPernas:'auto', visAmpliar:true, visCamInicio:true, visRecorte:false, visPersonagem:'flor', visCenario:'jardim', visDivertidos:false, visArticulacoes:false}, carregar('fisiot_cfg', {}));
 if(window.Visual && Visual.migrar) Visual.migrar(cfg);
 
 /* ---------- voz e sons ---------- */
@@ -670,8 +675,45 @@ async function iniciarSessao(lista){
   relogio = 0; ultT = performance.now(); rodando = true;
   $('btn-pausa').textContent = 'Pausar';
   if(cfg.ritmo) metronomo.iniciar(cfg.bpm);
-  proximo();
+  S.prep = { etapa:'frente', t0:0, ult:0, ok:0 };
+  $('tela-treino').classList.add('preparando');
+  mostrarPreparo();
   requestAnimationFrame(loop);
+}
+
+/* ---------- preparação: primeiro de frente, depois para trás ---------- */
+function mostrarPreparo(){
+  const ex0 = S.lista[0], et = S.prep.etapa;
+  $('hud-passo').textContent = 'Antes de começar'; $('hud-nome').textContent = 'Posicione-se'; $('hud-cont').innerHTML = '';
+  $('intro').hidden = false; $('intro-nome').textContent = et === 'frente' ? 'Passo 1 de 2' : 'Passo 2 de 2';
+  const t = et === 'frente'
+    ? ['Fique de frente para a câmera', 'Veja a sua imagem e, se precisar, ajeite o celular.']
+    : ['Agora vá um pouco para trás', ex0.corpoInteiro || ex0.lateral ? 'Até aparecer o corpo inteiro na tela.' : 'Até aparecer da cabeça até o quadril.'];
+  $('intro-txt').innerHTML = `<b>${esc(t[0])}</b><small>${esc(t[1])}</small>`; $('intro-cont').textContent = '';
+  falar(t[0], true);
+}
+function passoPreparo(P){
+  const pr = S.prep, el = relogio - pr.t0, dt = relogio - pr.ult; pr.ult = relogio;
+  const ex0 = S.lista[0];
+  const certo = pr.etapa === 'frente' ? !!P && [0,11,12].every(i => P[i].v > 0.5) : !!P && visivel(P, ex0);
+  pr.ok = certo ? pr.ok + dt : 0;
+  $('intro-cont').textContent = certo ? '✓' : '';
+  const limite = pr.etapa === 'frente' ? 8000 : 10000;
+  if(pr.ok > (pr.etapa === 'frente' ? 1200 : 1000) || el > limite){
+    if(pr.etapa === 'frente'){ pr.etapa = 'tras'; pr.t0 = relogio; pr.ok = 0; mostrarPreparo(); }
+    else { S.prep = null; $('tela-treino').classList.remove('preparando'); $('intro').hidden = true; proximo(); }
+  }
+}
+// ela já está na posição inicial do exercício?
+function naPosicao(P, c, ex){
+  if(!P || !visivel(P, ex)) return false;
+  if(ex.tipo === 'reps' && ex.metrica && ex.inicio != null){
+    const m = METRICAS[ex.metrica].f(P, c), pr = v => (v - ex.inicio)/(ex.alvo - ex.inicio);
+    return Math.max(pr(m.L), pr(m.R)) < 0.25;
+  }
+  const ref = Math.max(c.sw, c.torso*0.5), mv = E.posAnt ? dist(c.om, E.posAnt)/ref : 0;
+  E.posAnt = {...c.om};
+  return mv < 0.02;
 }
 
 function proximo(){
@@ -725,7 +767,8 @@ const temaNovo = () => !!(window.Visual && Visual.ativo(cfg));
 function processar(lm, mascara){
   const W = canvas.width, H = canvas.height;
   ctx.clearRect(0,0,W,H);
-  const vis = temaNovo(), vo = vis ? { W, H, t:relogio, ex:E && E.ex, lado:E && E.lado, fase:E && E.fase, mascara } : null;
+  const prep = !!S.prep, pose = !prep && E && E.fase === 'pose', intro = !prep && E && E.fase === 'intro';
+  const vis = temaNovo(), vo = vis ? { W, H, t:relogio, ex:E && E.ex, lado:E && E.lado, fase:E && E.fase, mascara, prep, naPosicao: E && E.certo } : null;
   let P = null, c = null;
   if(lm){
     P = lm.map(l => ({x:l.x*W, y:l.y*H, z:(l.z||0)*W, v:l.visibility ?? 1}));
@@ -733,10 +776,12 @@ function processar(lm, mascara){
     // suavização para alvos e guias não tremerem
     if(!S.cs) S.cs = { om:{...c.om}, sw:c.sw };
     else { const a=.2; S.cs.om.x+=(c.om.x-S.cs.om.x)*a; S.cs.om.y+=(c.om.y-S.cs.om.y)*a; S.cs.sw+=(c.sw-S.cs.sw)*a; }
-    if(cfg.esqueleto && !vis) desenharEsqueleto(P);
   }
+  if(!vis && (pose || intro) && window.Visual && Visual.referencia) Visual.referencia(ctx, E.ex, P, {W, H}, pose && E.certo);
+  if(P && cfg.esqueleto && !vis && !prep && !intro){ if(pose) ctx.globalAlpha = 0.7; desenharEsqueleto(P); ctx.globalAlpha = 1; }
   if(vis) Visual.quadro(ctx, P, vo);
-  if(!S.pausado) fase(P, c);
+  if(prep){ passoPreparo(P); }
+  else if(!S.pausado) fase(P, c);
   desenharParticulas();
   if(vis) Visual.fimQuadro(ctx, P, vo);
 }
@@ -744,19 +789,29 @@ function processar(lm, mascara){
 function fase(P, c){
   const ex = E.ex, el = relogio - E.t0;
   const dt = relogio - E.ult; E.ult = relogio;
-  if(E.fase !== 'ativo') dica(null);
+  if(E.fase === 'intro' || E.fase === 'feito') dica(null);
   if(E.fase === 'intro'){
-    if(el > (ex.chao ? 7000 : 4500)){ E.fase='calib'; E.t0=relogio; $('intro-txt').textContent = ex.chao || ex.lateral ? 'Fique de lado para a câmera, na posição inicial…' : 'Fique parada na posição inicial…'; falar('Posição inicial', true); }
+    if(el > (ex.chao ? 5000 : 3500)){
+      E.fase = 'pose'; E.t0 = relogio; E.okPose = 0; E.posAnt = null; $('intro').hidden = true;
+      falar(ex.lateral ? 'Fique de lado, na posição do desenho' : 'Fique na posição do desenho', true);
+    }
+    return;
+  }
+  if(E.fase === 'pose'){
+    E.certo = naPosicao(P, c, ex);
+    E.okPose = E.certo ? E.okPose + dt : 0;
+    dica(E.certo ? 'Isso, fique assim' : ex.lateral ? 'Fique de lado, como no desenho' : 'Fique na posição do desenho', E.certo ? 'segure' : 'ajuste', E.certo ? 'segure' : 'volta');
+    if(E.okPose > 1000 || el > 10000){ E.fase = 'calib'; E.t0 = relogio; }
     return;
   }
   if(E.fase === 'calib'){
     const rest = 3 - Math.floor(el/1000);
-    $('intro-cont').textContent = rest > 0 ? rest : 'Já!';
+    dica(rest > 0 ? `Começando em ${rest}…` : 'Já!', 'segure', 'segure');
     if(P && ex.metrica && visivel(P,ex)){ const m = METRICAS[ex.metrica].f(P,c); E.baseAcc.L.push(m.L); E.baseAcc.R.push(m.R); }
     if(el > 3000){
       E.base = { L:mediana(E.baseAcc.L), R:mediana(E.baseAcc.R) };
       E.fase = 'ativo'; E.t0 = relogio; E.inicioAtivo = relogio; E.tBaixo = relogio; E.tUltRep = relogio;
-      $('intro').hidden = true; contador();
+      $('intro').hidden = true; contador(); dica(null);
       falar(ex.modo==='alternado' ? 'Vamos lá! Começando pelo lado esquerdo.' : 'Vamos lá!', true);
     }
     return;
@@ -950,7 +1005,7 @@ function desenharParticulas(){
 }
 
 /* ---------- fim, sair, pausa ---------- */
-function encerrarCamera(){ dica(null); rodando=false; metronomo.parar(); pararCamera(); if('speechSynthesis' in window) speechSynthesis.cancel(); }
+function encerrarCamera(){ dica(null); $('tela-treino').classList.remove('preparando'); rodando=false; metronomo.parar(); pararCamera(); if('speechSynthesis' in window) speechSynthesis.cancel(); }
 async function terminar(){
   const ap = aparelho(); encerrarCamera();
   const res = S.resultados;
@@ -972,7 +1027,8 @@ $('btn-sair').onclick = () => {
   if(S && S.resultados.length) terminar(); else { encerrarCamera(); telas('tela-inicio'); } };
 $('btn-pular').onclick = () => {
   if(A){ if(A.fase === 'intro' || A.fase === 'feitoParte') A.t0 -= 1e6; else if(A.fase === 'ativo') A.forcarFim = true; return; }
-  if(!S) return; if(E.fase==='ativo' || E.fase==='calib'){ $('intro').hidden=true; proximo(); } else if(E.fase==='intro'){ E.t0 -= 6000; } };
+  if(S && S.prep){ S.prep.t0 -= 1e6; return; }
+  if(!S) return; if(E.fase==='ativo' || E.fase==='calib' || E.fase==='pose'){ $('intro').hidden=true; proximo(); } else if(E.fase==='intro'){ E.t0 -= 6000; } };
 $('btn-pausa').onclick = () => {
   if(!S) return; S.pausado = !S.pausado;
   $('btn-pausa').textContent = S.pausado ? 'Continuar' : 'Pausar';
@@ -1007,20 +1063,28 @@ liga('cfg-voz','voz','check'); liga('cfg-ritmo','ritmo','check'); liga('cfg-bpm'
 liga('cfg-esqueleto','esqueleto','check'); liga('cfg-remedio','remedio','check'); liga('cfg-camera','camera'); liga('cfg-modelo','modelo');
 if(window.Visual && Visual.BONECOS){ // aparência do treino: boneco e fundo separados, com prévia animada
   const op = (id, lista) => { $(id).innerHTML = lista.map(([v,t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join(''); };
-  op('cfg-visBoneco', Visual.BONECOS.map(b => [b.id, b.nome]));
+  const listaBonecos = () => {
+    const vis = Visual.BONECOS.filter(b => cfg.visDivertidos || !b.divertido);
+    if(!vis.some(b => b.id === cfg.visBoneco)){ cfg.visBoneco = 'colorido'; guardar('fisiot_cfg', cfg); }
+    op('cfg-visBoneco', vis.map(b => [b.id, b.nome])); $('cfg-visBoneco').value = cfg.visBoneco;
+  };
+  listaBonecos();
   op('cfg-visFundo', Visual.FUNDOS.map(f => [f.id, f.nome]));
   op('cfg-visCores', Object.entries(Visual.CORES).map(([k,v]) => [k, v.nome]));
   $('vis-acessorios').innerHTML = Visual.ACESSORIOS.map(a => `<label class="chip-ac"><input type="checkbox" value="${esc(a.id)}"${cfg.visAcessorios.includes(a.id) ? ' checked' : ''}> ${esc(a.nome)}</label>`).join('');
   $('vis-acessorios').addEventListener('change', () => { cfg.visAcessorios = [...document.querySelectorAll('#vis-acessorios input:checked')].map(i => i.value); guardar('fisiot_cfg', cfg); });
   liga('cfg-visBoneco','visBoneco'); liga('cfg-visFundo','visFundo'); liga('cfg-visCores','visCores'); liga('cfg-visEsp','visEsp','num');
+  liga('cfg-visArticulacoes','visArticulacoes','check'); liga('cfg-visDivertidos','visDivertidos','check');
   liga('cfg-visPernas','visPernas'); liga('cfg-visAmpliar','visAmpliar','check'); liga('cfg-visCamInicio','visCamInicio','check'); liga('cfg-visRecorte','visRecorte','check');
   const mostrarOpcoes = () => {
     const b = cfg.visBoneco, B = Visual.BONECOS.find(x => x.id === b) || Visual.BONECOS[0], semV = Visual.semVideo(cfg);
     $('vis-desc').textContent = B.desc;
     const quando = { cores: b === 'boneco' || b === 'silhueta' || cfg.visFundo === 'liso', espessura: Visual.FIGURAS.has(b) || b === 'destaque',
-      pernas: b !== 'destaque' && b !== 'pontos', acessorios: Visual.FIGURAS.has(b) && b !== 'neon', semvideo: semV, recorte: b === 'silhueta' };
+      pernas: b !== 'destaque' && b !== 'pontos', acessorios: !!cfg.visDivertidos && Visual.FIGURAS.has(b) && b !== 'neon', semvideo: semV, recorte: b === 'silhueta',
+      articulacoes: Visual.CORPOS && Visual.CORPOS.has(b) };
     document.querySelectorAll('#vis-ajustes [data-quando]').forEach(l => l.hidden = !quando[l.dataset.quando]);
   };
+  $('cfg-visDivertidos').addEventListener('change', () => { listaBonecos(); mostrarOpcoes(); });
   ['cfg-visBoneco','cfg-visFundo'].forEach(id => $(id).addEventListener('change', mostrarOpcoes)); mostrarOpcoes();
   Visual.previa($('vis-previa'), cfg);
 } else document.querySelector('.sub-config').hidden = true;
