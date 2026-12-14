@@ -1,5 +1,5 @@
 // Voz Ativa — guarda o app no celular para funcionar sem internet.
-const VERSAO = 'voz-v1';
+const VERSAO = 'voz-v2';
 const BASE = ['./', './index.html', './manifest.webmanifest', './icone-192.png', './icone-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSAO).then(c => c.addAll(BASE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {

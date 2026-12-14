@@ -605,5 +605,37 @@ $('btn-instalar').onclick = async () => { if(!pedido) return; pedido.prompt(); a
 if('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 window.__voz = { Lili, desenharLili, mic, get S(){ return S; } };
 </script>
+<script>
+/* ---------- tela sempre acesa enquanto o app está aberto ---------- */
+(function(){
+  let trava = null, video = null;
+  async function pedir(){
+    if(document.visibilityState !== 'visible') return;
+    try{
+      if('wakeLock' in navigator){
+        if(!trava || trava.released){ trava = await navigator.wakeLock.request('screen'); }
+        return;
+      }
+    }catch(e){}
+    // aparelhos antigos: um vídeo mudo e invisível tocando também segura a tela
+    try{
+      if(!video){
+        const c = document.createElement('canvas'); c.width = c.height = 2;
+        const g = c.getContext('2d'); let k = 0;
+        setInterval(() => { g.fillStyle = (k++ % 2) ? '#000' : '#010101'; g.fillRect(0,0,2,2); }, 1000);
+        video = document.createElement('video');
+        video.muted = true; video.playsInline = true; video.setAttribute('playsinline',''); video.loop = true;
+        video.style.cssText = 'position:fixed;width:1px;height:1px;opacity:0.01;pointer-events:none;left:0;top:0';
+        video.srcObject = c.captureStream(1); document.body.appendChild(video);
+      }
+      await video.play();
+    }catch(e){}
+  }
+  ['click','touchend','keydown'].forEach(ev => document.addEventListener(ev, pedir, {passive:true}));
+  document.addEventListener('visibilitychange', pedir);
+  pedir();
+  window.__telaAcesa = () => !!(trava && !trava.released) || !!(video && !video.paused);
+})();
+</script>
 </body>
 </html>
