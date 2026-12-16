@@ -369,7 +369,7 @@ nav button.on span{display:inline}
     <p class="nota" id="armazenado" style="margin:0 0 12px"></p>
     <button class="btn fino perigo" id="btnTudo" style="width:100%;background:var(--sup2)">Apagar todas as noites</button>
   </div>
-  <p class="nota" style="text-align:center;margin-top:22px">Tudo fica só neste aparelho. Nada é enviado.</p>
+  <p class="nota" style="text-align:center;margin-top:22px">Tudo fica só neste aparelho. Nada é enviado.<br>Voz da calibração: Piper, com o corpus de Edresson Casanova (CC BY 4.0).</p>
 </main>
 
 <!-- ============ CALIBRAÇÃO ============ -->
@@ -398,7 +398,7 @@ nav button.on span{display:inline}
       <div class="miolo" id="calMiolo"><span class="grande num" id="calSeg"></span><span class="leg" id="calLeg"></span></div>
     </div>
     <div class="fundo">
-      <p class="nota" style="text-align:center;margin:0">Sem voz? Aumente o volume e tire o iPhone do modo silencioso. As instruções também aparecem aqui, e um bipe avisa quando cada passo termina.</p>
+      <p class="nota" style="text-align:center;margin:0">Sem voz? Aumente o volume do iPhone. As instruções também aparecem aqui, e um bipe avisa quando cada passo termina.</p>
       <button class="btn fino" id="btnCalPara">Cancelar</button>
     </div>
   </div>
@@ -1074,17 +1074,35 @@ const PASSOS = [
 ];
 let cal = null, falaAtual = null;
 const espera = ms => new Promise(ok => setTimeout(ok, ms));
-function falar(txt){
+// Falas gravadas (pasta voz/), tocadas pelo mesmo caminho do bipe. A voz sintética do
+// iPhone costuma ficar muda dentro de apps da web; ela só entra se as gravações falharem.
+const VOZ = {};
+function carregarVoz(){
+  return Promise.all(['intro', 'fim'].concat(PASSOS.map(p => p.id)).map(async id => {
+    if (VOZ[id]) return;
+    try {
+      const dados = await (await fetch('voz/' + id + '.mp3')).arrayBuffer();
+      VOZ[id] = await new Promise((ok, erro) => ctx.decodeAudioData(dados, ok, erro));
+    } catch (e) {}
+  }));
+}
+function falar(id, txt){
   return new Promise(ok => {
     let feito = false;
     const fim = () => { if (!feito) { feito = true; ok(); } };
+    const b = VOZ[id];
+    if (b && ctx && ctx.state !== 'closed') {
+      try {
+        const f = falaAtual = ctx.createBufferSource(); f.buffer = b;
+        f.connect(ctx.destination); f.onended = fim; f.start();
+        setTimeout(fim, b.duration * 1000 + 800);
+        return;
+      } catch (e) {}
+    }
     setTimeout(fim, 2500 + txt.length * 90);       // se a voz não avisar que terminou
-    if (!('speechSynthesis' in window)) return;
     try {
       const u = falaAtual = new SpeechSynthesisUtterance(txt);
-      u.lang = 'pt-BR'; u.rate = 0.95;
-      const v = speechSynthesis.getVoices().find(v => /^pt[-_]BR/i.test(v.lang)); if (v) u.voice = v;
-      u.onend = u.onerror = fim;
+      u.lang = 'pt-BR'; u.rate = 0.95; u.onend = u.onerror = fim;
       speechSynthesis.speak(u);
     } catch (e) {}
   });
@@ -1100,6 +1118,7 @@ function calParar(){
   clearInterval(c.timer);
   window.removeEventListener('devicemotion', calMov);
   try { speechSynthesis.cancel(); } catch (e) {}
+  try { if (falaAtual && falaAtual.stop) falaAtual.stop(); } catch (e) {}
   calMicFecha(c); sessao('auto');
   ctx.close();
   if (wake) { wake.release().catch(() => {}); wake = null; }
@@ -1138,9 +1157,10 @@ function bip(){                      // sinal de "pode parar", para quem está d
 async function calIniciar(){
   const comLado = $('calLado').checked;
   // iOS: a voz precisa nascer dentro do toque. Esta fala muda só destrava; as de verdade vêm depois.
-  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) {}
+  try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) {}
   const AC = window.AudioContext || window.webkitAudioContext;
   ctx = new AC();
+  const pVoz = carregarVoz();
   const pMov = pedirMovimento();
   analyser = ctx.createAnalyser();
   analyser.fftSize = 2048; analyser.smoothingTimeConstant = 0.3;
@@ -1161,14 +1181,15 @@ async function calIniciar(){
   const passos = PASSOS.filter(p => p.id !== 'lado' || comLado);
   calTela('calRoda');
   calPasso('Preparar', 'Deite e solte o celular', 'Deixe o celular onde ele vai passar a noite. As instruções vêm em voz alta.', 'aguarde');
-  await espera(400);
-  await falar('Vamos calibrar. Deite do jeito que você dorme e deixe o celular onde ele vai passar a noite.');
+  await pVoz; await espera(300);
+  if (c.fim) return;
+  await falar('intro', 'Vamos calibrar. Deite do jeito que você dorme e deixe o celular onde ele vai passar a noite.');
   await espera(2500);
   for (let i = 0; i < passos.length; i++) {
     if (c.fim) return;
     const p = passos[i];
     calPasso((i + 1) + ' de ' + passos.length, p.t, p.f, 'ouça');
-    await falar(p.f);
+    await falar(p.id, p.f);
     if (c.fim) return;
     try { await calMicAbre(c); }
     catch (e) { if (!c.fim) { toast('O microfone parou de responder. Tente de novo.'); fecharCal(); } return; }
@@ -1191,7 +1212,7 @@ async function calIniciar(){
   }
   calTela('calFim'); $('tCal').scrollTop = 0;
   const cx = ctx;
-  falar('Pronto. Pode pegar o celular.').then(() => { sessao('auto'); cx.close().catch(() => {}); });
+  falar('fim', 'Pronto. Pode pegar o celular.').then(() => { sessao('auto'); cx.close().catch(() => {}); });
 }
 function calMedir(c, p){
   return new Promise(ok => {
