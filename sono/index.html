@@ -225,6 +225,16 @@ nav button.on span{display:inline}
 #apagada b{display:block;font-size:54px;font-weight:700;color:#262626;letter-spacing:-.02em}
 #apagada p{font-size:13px;color:#3a3a3a;margin-top:10px;transition:opacity 1.2s}
 
+#conf{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;padding:24px;
+  background:rgba(3,4,10,.74);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#conf.on{display:flex}
+.caixa{width:100%;max-width:340px;background:var(--sup);border-radius:26px;padding:24px 22px 20px;text-align:center;box-shadow:inset 0 0 0 1px var(--fio)}
+.caixa h2{font-family:var(--serif);font-size:26px;font-weight:600;letter-spacing:-.01em}
+.caixa .cod{font-size:38px;font-weight:800;letter-spacing:.16em;color:var(--lua);margin:8px 0 12px}
+.caixa input{width:100%;height:58px;border-radius:16px;border:0;background:var(--bg);color:var(--txt);font:inherit;font-size:28px;font-weight:800;
+  text-align:center;letter-spacing:.16em;-webkit-user-select:text;user-select:text}
+.btn:disabled{opacity:.35}
+
 #toast{position:fixed;left:50%;bottom:calc(var(--baixo) + 92px);transform:translate(-50%,20px);z-index:30;max-width:86%;padding:11px 16px;border-radius:14px;
   background:#2a2e40;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;text-align:center}
 #toast.on{opacity:1;transform:translate(-50%,0)}
@@ -334,7 +344,7 @@ nav button.on span{display:inline}
     <p class="nota" id="calEstado" style="margin:4px 0 12px"></p>
     <div style="display:flex;gap:10px">
       <button class="btn fino sol" id="btnCal">Calibrar</button>
-      <button class="btn fino" id="btnCalZera" hidden>Voltar ao padrão</button>
+      <button class="btn fino perigo" id="btnCalZera" hidden>Apagar</button>
     </div>
   </div>
   <div class="cartao" style="margin-top:10px">
@@ -387,7 +397,10 @@ nav button.on span{display:inline}
       <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" stroke="rgba(255,255,255,.08)"/><circle id="calArco" cx="60" cy="60" r="54" stroke="#ffb454" stroke-linecap="round" stroke-dasharray="339.3" stroke-dashoffset="339.3"/></svg>
       <div class="miolo" id="calMiolo"><span class="grande num" id="calSeg"></span><span class="leg" id="calLeg"></span></div>
     </div>
-    <div class="fundo"><button class="btn fino" id="btnCalPara">Cancelar</button></div>
+    <div class="fundo">
+      <p class="nota" style="text-align:center;margin:0">Sem voz? Aumente o volume e tire o iPhone do modo silencioso. As instruções também aparecem aqui, e um bipe avisa quando cada passo termina.</p>
+      <button class="btn fino" id="btnCalPara">Cancelar</button>
+    </div>
   </div>
   <div class="calv" id="calFim">
     <h1 class="titulo">Calibrado</h1>
@@ -407,6 +420,18 @@ nav button.on span{display:inline}
 </nav>
 
 <div id="apagada"><div id="apagadaBloco"><b class="num" id="apagadaHora"></b><p id="apagadaTxt">Gravando. Toque duas vezes para voltar.</p></div></div>
+<div id="conf" role="dialog" aria-modal="true" aria-labelledby="confT">
+  <div class="caixa">
+    <h2 id="confT"></h2>
+    <p class="nota" style="margin-top:8px">Isso não tem volta. Para confirmar, digite o número:</p>
+    <p class="cod num" id="confCod"></p>
+    <input id="confIn" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="Digite o número mostrado">
+    <div class="par" style="margin-top:16px">
+      <button class="btn fino" id="confNao" style="background:var(--sup2)">Cancelar</button>
+      <button class="btn fino perigo" id="confOk" style="background:var(--sup2)" disabled>Apagar</button>
+    </div>
+  </div>
+</div>
 <div id="toast" role="status"></div>
 
 <script>
@@ -1075,7 +1100,7 @@ function calParar(){
   clearInterval(c.timer);
   window.removeEventListener('devicemotion', calMov);
   try { speechSynthesis.cancel(); } catch (e) {}
-  c.stream.getTracks().forEach(t => t.stop());
+  calMicFecha(c); sessao('auto');
   ctx.close();
   if (wake) { wake.release().catch(() => {}); wake = null; }
 }
@@ -1083,48 +1108,80 @@ function fecharCal(){ calParar(); $('tCal').classList.remove('on'); pintarCal();
 function calMov(m){ if (cal && cal.passo) { const d = forca(m); if (d != null) cal.mov[cal.passo].push(d); } }
 function calPasso(n, t, f, leg){ $('calN').textContent = n; $('calT').textContent = t; $('calF').textContent = f; $('calLeg').textContent = leg; $('calSeg').textContent = ''; $('calArco').style.strokeDashoffset = 339.3; }
 
+// Com o microfone aberto o iPhone manda a voz para o fone de ouvido, quase inaudível.
+// Por isso o microfone só abre na hora de escutar e fecha antes de cada fala.
+function sessao(tipo){ try { if (navigator.audioSession) navigator.audioSession.type = tipo; } catch (e) {} }
+const MIC = {audio: {echoCancellation:false, noiseSuppression:false, autoGainControl:false}};
+async function calMicAbre(c){
+  sessao('play-and-record');
+  const st = await navigator.mediaDevices.getUserMedia(MIC);
+  if (c.fim) { st.getTracks().forEach(t => t.stop()); return; }
+  c.stream = st;
+  c.fonte = ctx.createMediaStreamSource(st); c.fonte.connect(analyser);
+  if (ctx.state !== 'running') { try { await ctx.resume(); } catch (e) {} }
+  await espera(350);                 // o microfone leva um instante para estabilizar
+}
+function calMicFecha(c){
+  if (c.fonte) { try { c.fonte.disconnect(); } catch (e) {} c.fonte = null; }
+  if (c.stream) { c.stream.getTracks().forEach(t => t.stop()); c.stream = null; }
+  sessao('playback');
+}
+function bip(){                      // sinal de "pode parar", para quem está de olhos fechados
+  try {
+    const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime;
+    o.frequency.value = 880;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.3, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+    o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + 0.2);
+  } catch (e) {}
+}
+
 async function calIniciar(){
   const comLado = $('calLado').checked;
-  // A primeira fala e o microfone nascem dentro do toque, como o iOS exige.
-  const pFala = falar('Vamos calibrar. Deite do jeito que você dorme e deixe o celular onde ele vai passar a noite.');
+  // iOS: a voz precisa nascer dentro do toque. Esta fala muda só destrava; as de verdade vêm depois.
+  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) {}
   const AC = window.AudioContext || window.webkitAudioContext;
   ctx = new AC();
   const pMov = pedirMovimento();
-  let st;
-  try {
-    st = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation:false, noiseSuppression:false, autoGainControl:false}});
-  } catch (e) {
-    ctx.close(); try { speechSynthesis.cancel(); } catch (e2) {}
-    toast('Não foi possível usar o microfone. Permita o acesso e tente de novo.'); return;
-  }
-  const temMov = await pMov;
   analyser = ctx.createAnalyser();
   analyser.fftSize = 2048; analyser.smoothingTimeConstant = 0.3;
   const mudo = ctx.createGain(); mudo.gain.value = 0;
-  ctx.createMediaStreamSource(st).connect(analyser); analyser.connect(mudo); mudo.connect(ctx.destination);
+  analyser.connect(mudo); mudo.connect(ctx.destination);
   tbuf = new Float32Array(analyser.fftSize);
   fbuf = new Float32Array(analyser.frequencyBinCount);
-  if (ctx.state !== 'running') { try { await ctx.resume(); } catch (e) {} }
 
-  const c = cal = {stream: st, fim: false, temMov, db: {}, low: {}, mov: {}, passo: null, timer: 0};
-  if (temMov) window.addEventListener('devicemotion', calMov);
+  const c = {stream: null, fonte: null, fim: false, temMov: false, db: {}, low: {}, mov: {}, passo: null, timer: 0};
+  try { await calMicAbre(c); }       // pede a permissão agora, dentro do toque
+  catch (e) { ctx.close(); sessao('auto'); toast('Não foi possível usar o microfone. Permita o acesso e tente de novo.'); return; }
+  calMicFecha(c);
+  c.temMov = await pMov;
+  cal = c;
+  if (c.temMov) window.addEventListener('devicemotion', calMov);
   if ('wakeLock' in navigator) navigator.wakeLock.request('screen').then(w => { if (c.fim) w.release(); else wake = w; }).catch(() => {});
 
   const passos = PASSOS.filter(p => p.id !== 'lado' || comLado);
   calTela('calRoda');
   calPasso('Preparar', 'Deite e solte o celular', 'Deixe o celular onde ele vai passar a noite. As instruções vêm em voz alta.', 'aguarde');
-  await pFala; await espera(3000);
+  await espera(400);
+  await falar('Vamos calibrar. Deite do jeito que você dorme e deixe o celular onde ele vai passar a noite.');
+  await espera(2500);
   for (let i = 0; i < passos.length; i++) {
     if (c.fim) return;
     const p = passos[i];
     calPasso((i + 1) + ' de ' + passos.length, p.t, p.f, 'ouça');
-    await falar(p.f); await espera(400);
+    await falar(p.f);
+    if (c.fim) return;
+    try { await calMicAbre(c); }
+    catch (e) { if (!c.fim) { toast('O microfone parou de responder. Tente de novo.'); fecharCal(); } return; }
     if (c.fim) return;
     await calMedir(c, p);
+    calMicFecha(c); bip();
+    await espera(500);
   }
   if (c.fim) return;
   const linhas = calCalcular(c, comLado);
-  calParar();
+  cal = null; c.fim = true;
+  window.removeEventListener('devicemotion', calMov);
+  if (wake) { wake.release().catch(() => {}); wake = null; }
   $('calRes').innerHTML = '';
   for (const [ok, txt] of linhas) {
     const li = document.createElement('li');
@@ -1133,7 +1190,8 @@ async function calIniciar(){
     $('calRes').appendChild(li);
   }
   calTela('calFim'); $('tCal').scrollTop = 0;
-  falar('Pronto. Pode pegar o celular.');
+  const cx = ctx;
+  falar('Pronto. Pode pegar o celular.').then(() => { sessao('auto'); cx.close().catch(() => {}); });
 }
 function calMedir(c, p){
   return new Promise(ok => {
@@ -1216,10 +1274,10 @@ $('btnCal').onclick = $('chipCal').onclick = abrirCal;
 $('btnCalVai').onclick = calIniciar;
 $('btnCalSai').onclick = $('btnCalPara').onclick = $('btnCalOk').onclick = fecharCal;
 $('btnCalDeNovo').onclick = () => calTela('calIntro');
-$('btnCalZera').onclick = () => {
+$('btnCalZera').onclick = () => confirmar('Apagar a calibração?', () => {
   P = null; try { localStorage.removeItem(K_CAL); } catch (e) {}
-  $('sens').value = 10; $('sens').oninput(); pintarCal(); pintarDormir(); toast('Calibração removida');
-};
+  $('sens').value = 10; $('sens').oninput(); pintarCal(); pintarDormir(); toast('Calibração apagada');
+});
 
 /* ---------- tela apagada ---------- */
 let ultimoToque = 0, sumir;
@@ -1269,15 +1327,22 @@ $('btnExportar').onclick = async () => {
   a.href = URL.createObjectURL(blob); a.download = nome; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 };
-function confirmar(b, texto, fn){
-  if (b.dataset.ok) { b.dataset.ok = ''; b.textContent = texto; fn(); return; }
-  b.dataset.ok = '1'; b.textContent = 'Toque de novo para apagar';
-  setTimeout(() => { if (b.dataset.ok) { b.dataset.ok = ''; b.textContent = texto; } }, 3500);
+// Apagar exige digitar um número sorteado, para ninguém apagar sem querer.
+let confFn = null, confCod = '';
+function confirmar(titulo, fn){
+  confCod = String(1000 + Math.floor(Math.random() * 9000)); confFn = fn;
+  $('confT').textContent = titulo; $('confCod').textContent = confCod;
+  $('confIn').value = ''; $('confOk').disabled = true;
+  $('conf').classList.add('on'); $('confIn').focus();
 }
-$('btnExcluir').onclick = () => confirmar($('btnExcluir'), 'Apagar noite', () => {
+function fecharConf(){ $('conf').classList.remove('on'); $('confIn').blur(); confFn = null; }
+$('confIn').oninput = () => { $('confOk').disabled = $('confIn').value.trim() !== confCod; };
+$('confNao').onclick = fecharConf;
+$('confOk').onclick = () => { if ($('confIn').value.trim() !== confCod) return; const f = confFn; fecharConf(); f(); };
+$('btnExcluir').onclick = () => confirmar('Apagar esta noite?', () => {
   removerNoite(D); fecharDetalhe(); pintarNoites(); pintarDormir(); toast('Noite apagada');
 });
-$('btnTudo').onclick = () => confirmar($('btnTudo'), 'Apagar todas as noites', () => {
+$('btnTudo').onclick = () => confirmar('Apagar todas as noites?', () => {
   noites = [];
   if (banco) { noBanco('noites', 'readwrite', s => s.clear()); if (!ativo) noBanco('clipes', 'readwrite', s => s.clear()); }
   try { localStorage.removeItem(K_RESERVA); } catch (e) {}
