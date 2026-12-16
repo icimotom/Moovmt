@@ -17,6 +17,7 @@
   --bg:#07080d; --sup:#11131c; --sup2:#181b27; --fio:rgba(255,255,255,.07);
   --txt:#f3eee4; --mudo:#8d92a8; --apag:#565b70;
   --ronco:#ffb454; --ruido:#8fa6d8; --mov:#63d6b8; --falha:#ff6b5e;
+  --lua:#f6eeda; --serif:ui-serif,"New York","Iowan Old Style","Palatino Linotype",Georgia,serif;
   --topo:env(safe-area-inset-top,0px); --baixo:env(safe-area-inset-bottom,0px);
   color-scheme:dark;
 }
@@ -25,9 +26,6 @@ html,body{height:100%;margin:0;background:var(--bg);color:var(--txt);overscroll-
   font:16px/1.4 ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   -webkit-user-select:none;user-select:none;-webkit-font-smoothing:antialiased}
 body{position:fixed;inset:0;overflow:hidden}
-body::before{content:"";position:absolute;inset:0;pointer-events:none;
-  background:radial-gradient(110% 55% at 50% -12%,#232a5c 0%,rgba(35,42,92,.25) 45%,transparent 70%),
-             radial-gradient(60% 30% at 85% 105%,rgba(255,180,84,.07),transparent 70%)}
 p,h1,h2,h3{margin:0}
 button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
 button:focus-visible,input:focus-visible{outline:2px solid var(--ronco);outline-offset:3px}
@@ -39,21 +37,50 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ronco);outline-
   opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .22s,transform .22s,visibility 0s .22s}
 .tela.on{opacity:1;visibility:visible;transform:none;transition:opacity .22s,transform .22s}
 .tela>*{max-width:460px;margin-left:auto;margin-right:auto}
-.titulo{font-size:32px;font-weight:800;letter-spacing:-.02em;margin-bottom:18px}
+.titulo{font-family:var(--serif);font-size:36px;font-weight:600;letter-spacing:-.02em;margin-bottom:18px}
+#tNoites,#tAjustes{background:rgba(6,7,15,.9)}
 .sub{font-size:12px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--mudo);margin:26px 0 10px}
 
 /* ---------- aba Dormir ---------- */
-#tDormir{display:flex;flex-direction:column}
-.cab{display:flex;justify-content:space-between;align-items:center;width:100%}
-.cab .data{font-size:15px;color:var(--mudo);font-weight:600}
-.estado{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:700;color:var(--mudo)}
-.estado i{width:8px;height:8px;border-radius:50%;background:var(--apag)}
-.gravando .estado{color:var(--ronco)}
-.gravando .estado i{background:var(--ronco);animation:pisca 1.6s ease-in-out infinite}
-@keyframes pisca{50%{opacity:.25}}
+/* céu: muda de cor com a hora; a casinha apaga a luz quando a gravação começa */
+#ceu{position:absolute;inset:0;overflow:hidden;background:linear-gradient(180deg,var(--c1,#04050d) 0%,var(--c2,#0a0e2a) 58%,var(--c3,#232a66) 100%)}
+.est{position:absolute;inset:0;opacity:var(--est,1);transition:opacity 2s;animation:surge 2.2s both}
+.est canvas{position:absolute;inset:0;width:100%;height:100%}
+#estrelasA{animation:cintila 5s ease-in-out infinite alternate}
+#estrelasB{animation:cintila 7s ease-in-out infinite alternate-reverse}
+@keyframes cintila{from{opacity:1}to{opacity:.4}}
+@keyframes surge{from{opacity:0}}
+.cadente{position:absolute;top:12%;left:78%;width:100px;height:1.5px;border-radius:2px;background:linear-gradient(90deg,transparent,#fff);opacity:0;transform:rotate(152deg);animation:cadente 26s 5s linear infinite}
+@keyframes cadente{0%{opacity:0;transform:rotate(152deg) translateX(0)}.8%{opacity:.9}3.5%{opacity:0;transform:rotate(152deg) translateX(280px)}100%{opacity:0;transform:rotate(152deg) translateX(280px)}}
+.brilho{position:absolute;left:-25%;right:-25%;bottom:10vh;height:44vh;background:radial-gradient(50% 60% at 50% 100%,var(--c4,rgba(110,120,255,.24)),transparent 72%)}
+.morros{position:absolute;left:0;bottom:0;width:100%;height:40vh;animation:chao 1.2s cubic-bezier(.2,.8,.2,1) both}
+.casa{position:absolute;left:83%;bottom:calc(40vh * .555);width:34px;height:30px;animation:chao 1.2s cubic-bezier(.2,.8,.2,1) both}
+.casa .janela{fill:#ffcf7a;filter:drop-shadow(0 0 5px #ffb454);transition:fill 1.6s}
+.gravando .casa .janela{fill:#141833;filter:none}
+@keyframes chao{from{transform:translateY(60px);opacity:0}}
 
-.mostrador{position:relative;width:min(100%,46vh,380px);aspect-ratio:1;margin:10px auto 0;flex:none}
-.mostrador svg{display:block;width:100%;height:100%;overflow:visible}
+#tDormir{display:flex;flex-direction:column}
+.cab{display:flex;justify-content:space-between;align-items:center;width:100%;animation:sobe .7s .1s both}
+.cab .data{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:rgba(246,238,218,.6)}
+.estado{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:rgba(246,238,218,.5)}
+.estado i{width:7px;height:7px;border-radius:50%;background:currentColor}
+.gravando .estado{color:var(--ronco)}
+.gravando .estado i{animation:pisca 1.6s ease-in-out infinite}
+@keyframes pisca{50%{opacity:.25}}
+@keyframes sobe{from{opacity:0;transform:translateY(18px)}}
+
+.saud{width:100%;margin-top:20px;font-family:var(--serif);font-size:clamp(44px,14vw,60px);font-weight:500;letter-spacing:-.025em;line-height:1;color:var(--lua);animation:sobe .8s .2s both}
+.saud.cron{font-family:inherit;font-weight:800;letter-spacing:-.03em}
+.saud small{font-size:.44em;font-weight:700;color:rgba(246,238,218,.5);letter-spacing:0}
+.saudSub{width:100%;margin-top:10px;font-size:15px;font-weight:600;color:rgba(246,238,218,.62);animation:sobe .8s .3s both}
+
+.mostrador{position:relative;width:min(100%,42vh,370px);aspect-ratio:1;margin:6px auto 0;flex:none}
+#tDormir .mostrador{animation:nasce 1.4s cubic-bezier(.16,.84,.24,1) .15s both}
+@keyframes nasce{from{opacity:0;transform:translateY(90px) scale(.9)}}
+.mostrador svg{display:block;position:relative;width:100%;height:100%;overflow:visible}
+.halo{position:absolute;inset:14%;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle,rgba(255,246,220,.5),rgba(255,246,220,.12) 42%,rgba(255,246,220,0) 68%);
+  opacity:calc(.18 + var(--lz,.5) * .3 + var(--nv,0) * .6);transform:scale(calc(.9 + var(--nv,0) * .4));transition:opacity .2s,transform .2s}
 .miolo{position:absolute;inset:27%;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
 .miolo::before{content:"";position:absolute;inset:6%;border-radius:50%;z-index:-1;
   background:radial-gradient(circle,rgba(255,180,84,.34),rgba(255,180,84,0) 68%);
@@ -62,37 +89,39 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ronco);outline-
 .miolo .grande small{font-size:.42em;font-weight:700;color:var(--mudo);letter-spacing:0}
 .miolo .leg{font-size:13px;color:var(--mudo);font-weight:600;margin-top:6px}
 
-.trio{display:flex;width:100%;margin-top:14px}
-.trio div{flex:1;text-align:center;padding:2px 4px;border-left:1px solid var(--fio)}
+.vidro{background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.trio{display:none;width:100%;margin-top:10px;padding:12px 0;border-radius:22px}
+.gravando .trio{display:flex}
+.trio div{flex:1;text-align:center;padding:0 4px;border-left:1px solid var(--fio)}
 .trio div:first-child{border-left:0}
 .trio b{display:block;font-size:22px;font-weight:800;letter-spacing:-.01em}
-.trio span{font-size:12px;color:var(--mudo);font-weight:600}
+.trio span{font-size:12px;color:rgba(246,238,218,.6);font-weight:600}
 .trio .c-ronco b{color:var(--ronco)} .trio .c-mov b{color:var(--mov)} .trio .c-ruido b{color:var(--ruido)}
 
 .aviso{display:none;width:100%;margin-top:12px;padding:10px 14px;border-radius:14px;font-size:14px;font-weight:600;
-  background:rgba(255,107,94,.12);color:#ffb0a8;text-align:left}
+  background:rgba(255,107,94,.16);color:#ffb0a8;text-align:left}
 .aviso.on{display:block}
 
-.acoes{width:100%;margin-top:auto;padding-top:18px;display:flex;gap:10px}
+.acoes{width:100%;margin-top:auto;padding-top:16px;display:flex;gap:10px;animation:sobe .8s .5s both}
 .btn{flex:1;height:58px;border-radius:29px;font-weight:800;font-size:17px;display:flex;align-items:center;justify-content:center;gap:8px;
   background:var(--sup2);transition:transform .12s,filter .12s}
 .btn:active{transform:scale(.97);filter:brightness(1.15)}
-.btn.sol{background:linear-gradient(180deg,#ffc56e,#f59f3a);color:#241503;box-shadow:0 10px 30px -8px rgba(255,170,70,.55)}
-.btn.fim{flex:.62;background:rgba(255,107,94,.14);color:var(--falha)}
+.btn.sol{background:linear-gradient(180deg,#fffaf0,#eadfc2);color:#141833;box-shadow:0 12px 36px -10px rgba(255,240,200,.5),inset 0 1px 0 #fff}
+.btn.fim{flex:.62;background:rgba(255,107,94,.18);color:#ff8d82;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .btn.fino{height:48px;font-size:15px;font-weight:700}
 .btn.perigo{color:var(--falha)}
 .btn[hidden]{display:none}
 
-.dicas{width:100%;display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:14px}
-.dicas span{font-size:12px;font-weight:600;color:var(--mudo);padding:5px 11px;border-radius:99px;background:rgba(255,255,255,.05)}
+.dicas{width:100%;display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:12px;animation:sobe .8s .4s both}
+.dicas span{font-size:12px;font-weight:600;color:rgba(246,238,218,.7);padding:5px 11px;border-radius:99px;background:rgba(255,255,255,.08)}
 .gravando .dicas{display:none}
 
-.ultima{width:100%;margin-top:14px;padding:13px 16px;border-radius:18px;background:var(--sup);display:flex;align-items:center;gap:12px;text-align:left}
+.ultima{width:100%;margin-top:12px;padding:13px 16px;border-radius:20px;display:flex;align-items:center;gap:12px;text-align:left;animation:sobe .8s .45s both}
 .ultima[hidden]{display:none}
 .ultima .g{flex:1;min-width:0}
-.ultima small{display:block;font-size:12px;color:var(--mudo);font-weight:700;letter-spacing:.06em;text-transform:uppercase}
-.ultima b{font-size:15px;font-weight:700}
-.seta{color:var(--apag);font-size:22px;line-height:1}
+.ultima small{display:block;font-size:11px;color:rgba(246,238,218,.55);font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+.ultima b{font-size:16px;font-weight:700}
+.seta{color:rgba(246,238,218,.4);font-size:22px;line-height:1}
 .gravando .ultima{display:none}
 
 /* ---------- aba Noites ---------- */
@@ -170,7 +199,7 @@ ol b{color:var(--txt)}
 .troca input:checked{background:var(--ronco)}
 .troca input:checked::after{transform:translateX(20px)}
 .calN{font-size:13px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--ronco)}
-.calT{font-size:30px;font-weight:800;letter-spacing:-.02em;margin-top:4px}
+.calT{font-family:var(--serif);font-size:34px;font-weight:600;letter-spacing:-.02em;margin-top:4px}
 .calF{font-size:19px;line-height:1.45;color:var(--txt);margin-top:10px;min-height:84px}
 .anel{position:relative;width:min(64vw,34vh,260px);aspect-ratio:1;margin:22px auto 0}
 .anel svg{display:block;width:100%;height:100%;transform:rotate(-90deg)}
@@ -208,31 +237,42 @@ nav button.on span{display:inline}
 <body>
 
 <!-- ============ DORMIR ============ -->
+<div id="ceu" aria-hidden="true">
+  <div class="est"><canvas id="estrelasA"></canvas><canvas id="estrelasB"></canvas></div>
+  <i class="cadente"></i>
+  <div class="brilho"></div>
+  <svg class="casa" viewBox="0 0 34 30"><path d="M3 30V14L17 3l14 11v16z" fill="#141a3c"/><path d="M23 9V3h4v9z" fill="#141a3c"/><rect class="janela" x="13" y="16" width="8" height="8" rx="1"/></svg>
+  <svg class="morros" viewBox="0 0 400 160" preserveAspectRatio="none">
+    <path d="M0 70C60 40 120 50 180 72S300 96 400 56V160H0Z" fill="#141a3c"/>
+    <path d="M0 104C80 70 150 78 230 100S340 120 400 92V160H0Z" fill="#0d1128"/>
+    <path d="M0 132C100 108 200 124 280 134S360 128 400 120V160H0Z" fill="#070916"/>
+  </svg>
+</div>
+
 <main class="tela on" id="tDormir">
   <div class="cab">
     <span class="data" id="hoje"></span>
     <span class="estado"><i></i><span id="estado">pronto</span></span>
   </div>
+  <h1 class="saud" id="saud">Boa noite</h1>
+  <p class="saudSub num" id="saudSub"></p>
 
   <div class="mostrador">
-    <svg id="dial" viewBox="0 0 340 340" role="img" aria-label="Mostrador da noite"></svg>
-    <div class="miolo" id="miolo">
-      <span class="grande num" id="relogio">--:--</span>
-      <span class="leg" id="relogioLeg">agora</span>
-    </div>
+    <div class="halo" id="miolo"></div>
+    <svg id="dial" viewBox="0 0 340 340" role="img" aria-label="Mostrador da noite com a lua de hoje"></svg>
   </div>
 
-  <div class="trio" id="trio">
+  <div class="trio vidro" id="trio">
     <div class="c-ronco"><b class="num" id="vRonco">–</b><span>ronco</span></div>
     <div class="c-ruido"><b class="num" id="vRuido">–</b><span>barulhos</span></div>
     <div class="c-mov"><b class="num" id="vMov">–</b><span>movimentos</span></div>
   </div>
   <p class="aviso" id="aviso" role="alert"></p>
 
-  <div class="dicas"><span>Celular na tomada</span><span>Sobre o colchão</span><span>Fique nesta tela</span><button class="chip" id="chipCal" hidden>Calibrar antes da primeira noite ›</button></div>
-  <button class="ultima" id="ultima" hidden>
-    <span class="g"><small>Última noite</small><b id="ultimaTxt"></b></span><span class="seta">›</span>
+  <button class="ultima vidro" id="ultima" hidden>
+    <span class="g"><small>Última noite</small><b class="num" id="ultimaTxt"></b></span><span class="seta">›</span>
   </button>
+  <div class="dicas"><span>Na tomada</span><span>Sobre o colchão</span><span>Fique nesta tela</span><button class="chip" id="chipCal" hidden>Calibrar antes da primeira noite ›</button></div>
 
   <div class="acoes">
     <button class="btn sol" id="btnIniciar">Começar a noite</button>
@@ -477,8 +517,50 @@ function face(){
   }
   return faceFixa = h;
 }
-function desenharDial(svg, n, aoVivo){
+// Lua de hoje, com a fase real. No hemisfério sul a crescente acende pela esquerda.
+const FASES = ['Lua nova', 'Lua crescente', 'Quarto crescente', 'Crescente gibosa', 'Lua cheia', 'Minguante gibosa', 'Quarto minguante', 'Lua minguante'];
+function faseLua(){
+  const p = (((Date.now() / 86400000 + 2440587.5 - 2451550.1) / 29.530588853) % 1 + 1) % 1;   // 0 nova, .5 cheia
+  return {p, luz: (1 - Math.cos(2 * Math.PI * p)) / 2, nome: FASES[Math.round(p * 8) % 8]};
+}
+function lua(){
+  const f = faseLua(), k = Math.cos(2 * Math.PI * f.p), R = 58;
+  let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+  const norte = /^(Europe|Asia)\/|America\/(New_York|Chicago|Denver|Los_Angeles|Toronto|Mexico_City)/.test(tz);
+  const direita = (f.p < .5) === norte;
+  const d = 'M0 ' + (-R) + 'A' + R + ' ' + R + ' 0 0 1 0 ' + R + 'A' + (Math.abs(k) * R).toFixed(1) + ' ' + R + ' 0 0 ' + (k > 0 ? 0 : 1) + ' 0 ' + (-R) + 'Z';
+  return '<defs><radialGradient id="luaG" cx="38%" cy="30%" r="80%"><stop offset="0" stop-color="#fffdf5"/><stop offset=".55" stop-color="#f1e7cd"/><stop offset="1" stop-color="#cbbf9f"/></radialGradient>' +
+    '<clipPath id="luaC"><path d="' + d + '"/></clipPath></defs>' +
+    '<g transform="translate(170 170)' + (direita ? '' : ' scale(-1 1)') + '">' +
+    '<circle r="' + R + '" fill="#0b0f2a" fill-opacity=".72" stroke="rgba(246,238,218,.16)" stroke-width="1"/>' +
+    '<path d="' + d + '" fill="url(#luaG)"/>' +
+    '<g clip-path="url(#luaC)" fill="#a89c80" opacity=".3"><circle cx="-18" cy="-20" r="11"/><circle cx="14" cy="-4" r="7"/><circle cx="-6" cy="22" r="14"/><circle cx="26" cy="24" r="6"/><circle cx="24" cy="-30" r="5"/><circle cx="-34" cy="8" r="6"/></g></g>';
+}
+function ceu(){
+  const d = new Date(), h = d.getHours() + d.getMinutes() / 60, e = $('ceu').style;
+  const c = ativo || h >= 19.5 || h < 5 ? ['#04050d', '#0a0e2a', '#232a66', 'rgba(110,120,255,.24)', 1]
+    : h < 7 ? ['#0b1030', '#3b2f6b', '#f09a6e', 'rgba(255,170,120,.5)', .45]
+    : h < 17 ? ['#0a1030', '#1c2a66', '#5a70c4', 'rgba(150,170,255,.32)', .3]
+    : ['#120f33', '#4a2a63', '#e0785a', 'rgba(255,140,100,.45)', .55];
+  ['--c1', '--c2', '--c3', '--c4', '--est'].forEach((k, i) => e.setProperty(k, c[i]));
+}
+function estrelas(){
+  let semente = 11;
+  const rnd = () => (semente = semente * 16807 % 2147483647) / 2147483647;
+  for (const id of ['estrelasA', 'estrelasB']) {
+    const c = $(id), r = Math.min(2, window.devicePixelRatio || 1), W = innerWidth, H = innerHeight;
+    c.width = W * r; c.height = H * r;
+    const g = c.getContext('2d'); g.scale(r, r);
+    for (let i = 0; i < 75; i++) {
+      const x = rnd() * W, y = Math.pow(rnd(), 1.4) * H * .7, t = .4 + rnd() * rnd() * 1.5;
+      g.globalAlpha = .3 + rnd() * .7; g.fillStyle = rnd() > .85 ? '#ffd9a8' : '#ffffff';
+      g.beginPath(); g.arc(x, y, t, 0, 7); g.fill();
+    }
+  }
+}
+function desenharDial(svg, n, aoVivo, comLua){
   let h = face();
+  if (comLua) h += lua();
   if (n) {
     const fim = n.end || Date.now(), a0 = ang(n.start), a1 = a0 + Math.min(360, (fim - n.start) / 120000);
     h += '<path d="' + arco(126, a0, a1) + '" fill="none" stroke="#ffb454" stroke-opacity=".16" stroke-width="10" stroke-linecap="round"/>';
@@ -506,7 +588,7 @@ function desenharDial(svg, n, aoVivo){
     if (aoVivo) { const p = pt(126, a1).split(' '); h += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="6" fill="#ffb454" stroke="#07080d" stroke-width="3"/>'; }
   } else {
     const p = pt(126, ang(Date.now())).split(' ');
-    h += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="5" fill="#f3eee4" stroke="#07080d" stroke-width="3"/>';
+    h += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="9" fill="#f6eeda" fill-opacity=".18"/><circle cx="' + p[0] + '" cy="' + p[1] + '" r="4.5" fill="#f6eeda"/>';
   }
   svg.innerHTML = h;
 }
@@ -782,27 +864,30 @@ function medidor(db){
 function pintarDormir(soRelogio){
   const agora = Date.now();
   if (ativo) {
-    const s = Math.floor((agora - S.start) / 1000);
-    $('relogio').innerHTML = Math.floor(s / 3600) + ':' + String(Math.floor(s / 60) % 60).padStart(2, '0') + '<small>:' + String(s % 60).padStart(2, '0') + '</small>';
-    $('relogioLeg').textContent = 'desde ' + hm(S.start);
+    const t = Math.floor((agora - S.start) / 1000);
+    $('saud').className = 'saud cron num';
+    $('saud').innerHTML = Math.floor(t / 3600) + ':' + String(Math.floor(t / 60) % 60).padStart(2, '0') + '<small>:' + String(t % 60).padStart(2, '0') + '</small>';
     if (soRelogio) return;
+    $('saudSub').textContent = 'Gravando desde ' + hm(S.start) + '. Durma bem.';
     const r = resumo(S);
     $('vRonco').textContent = dur(r.tRonco);
     $('vRuido').textContent = r.nRuido;
     $('vMov').textContent = S.movimento ? r.nMov : '–';
     if (r.nFalha) aviso(r.nFalha + (r.nFalha > 1 ? ' interrupções' : ' interrupção') + ' na captura (' + dur(r.tFalha) + '). Mantenha o app aberto e a tela desbloqueada.');
-    desenharDial($('dial'), S, true);
+    desenharDial($('dial'), S, true, true); ceu();
     return;
   }
-  $('relogio').textContent = hm(agora);
-  $('relogioLeg').textContent = 'agora';
-  $('hoje').textContent = new Date(agora).toLocaleDateString('pt-BR', {weekday: 'long', day: 'numeric', month: 'short'}).replace('.', '').replace('-feira', '');
-  for (const id of ['vRonco', 'vRuido', 'vMov']) $(id).textContent = '–';
+  const h = new Date(agora).getHours(), f = faseLua();
+  $('saud').className = 'saud';
+  $('saud').textContent = h >= 5 && h < 12 ? 'Bom dia' : h >= 12 && h < 18 ? 'Boa tarde' : 'Boa noite';
+  $('saudSub').textContent = hm(agora) + ' · ' + f.nome;
+  $('miolo').style.setProperty('--lz', f.luz.toFixed(2));
+  $('hoje').textContent = new Date(agora).toLocaleDateString('pt-BR', {weekday: 'long', day: 'numeric', month: 'short'}).replace('.', '').replace('-feira', '').replace(',', ' ·');
   const u = noites[0];
   $('ultima').hidden = !u;
   $('chipCal').hidden = !!P;
   if (u) { const r = resumo(u); $('ultimaTxt').textContent = dur(r.fim - u.start) + ' · ronco ' + dur(r.tRonco); }
-  desenharDial($('dial'), null, false);
+  desenharDial($('dial'), null, false, true); ceu();
 }
 
 /* ---------- aba Noites ---------- */
@@ -1204,13 +1289,13 @@ $('btnTudo').onclick = () => confirmar($('btnTudo'), 'Apagar todas as noites', (
 });
 
 window.addEventListener('pagehide', () => { if (ativo) salvarAtual(); });
-window.addEventListener('resize', () => { if (D) linha(D); });
+window.addEventListener('resize', () => { estrelas(); if (D) linha(D); });
 setInterval(() => { if (!ativo && document.visibilityState === 'visible') pintarDormir(); }, 15000);
 
 /* ---------- partida: carrega noites e recupera o que ficou para trás ---------- */
 function lerLocal(k){ try { const v = JSON.parse(localStorage.getItem(k)); if (v && v.start && v.events) return v; } catch (e) {} return null; }
 async function partida(){
-  pintarDormir(); pintarNoites(); pintarCal();
+  estrelas(); pintarDormir(); pintarNoites(); pintarCal();
   const ok = await abrirBanco();
   if (ok) noites = (await noBanco('noites', 'readonly', s => s.getAll())) || [];
   else { try { noites = JSON.parse(localStorage.getItem(K_RESERVA)) || []; } catch (e) { noites = []; } }
