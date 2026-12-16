@@ -1,5 +1,5 @@
 // Monitor de sono — guarda o app no celular para abrir sem internet.
-const VERSAO = 'sono-v8';
+const VERSAO = 'sono-v9';
 const BASE = ['./', './index.html', './manifest.webmanifest', './icone-192.png', './icone-512.png', './icone-180.png',
   './voz/intro.mp3', './voz/quieto.mp3', './voz/calma.mp3', './voz/fundo.mp3', './voz/ronco.mp3', './voz/mexe.mp3', './voz/lado.mp3', './voz/fim.mp3', './voz/bip.mp3', './voz/teste.mp3', './voz/silencio.mp3'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSAO).then(c => c.addAll(BASE)).then(() => self.skipWaiting())); });
