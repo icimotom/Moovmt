@@ -1101,7 +1101,7 @@ function tocarSom(id){
       const pr = SOM.play();
       if (pr) pr.catch(() => fim(false));
     } catch (e) { return fim(false); }
-    setTimeout(() => fim(true), 12000);
+    setTimeout(() => fim(true), 20000);
   });
 }
 async function ctxPronto(){          // o iPhone pausa o contexto quando o microfone abre ou fecha
