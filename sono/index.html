@@ -151,6 +151,37 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border:0;border-radiu
 ol{margin:0;padding:0 0 0 20px;color:var(--mudo);font-size:14px;line-height:1.6}
 ol b{color:var(--txt)}
 
+/* ---------- calibração ---------- */
+#tCal{z-index:6;background:var(--bg);padding-bottom:calc(var(--baixo) + 26px);display:flex;flex-direction:column}
+.calv{display:none;flex-direction:column;flex:1;width:100%}
+.calv.on{display:flex}
+.calv .fundo{margin-top:auto;padding-top:20px;display:flex;flex-direction:column;gap:10px}
+.calv .btn{flex:none;width:100%}
+.lead{font-size:17px;line-height:1.5;color:var(--mudo)}
+.lead b{color:var(--txt)}
+.passos{margin-top:18px}
+.passos li{font-size:15px;padding:9px 0;gap:12px}
+.passos i{font-style:normal;width:26px;height:26px;border-radius:50%;background:var(--sup2);color:var(--mudo);font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center;flex:none}
+.troca{display:flex;align-items:center;gap:14px;margin-top:16px;padding:14px 16px;border-radius:18px;background:var(--sup);font-weight:700}
+.troca span{flex:1}
+.troca small{display:block;font-weight:600;color:var(--mudo);font-size:13px}
+.troca input{-webkit-appearance:none;appearance:none;width:52px;height:32px;border-radius:16px;background:var(--sup2);position:relative;flex:none;margin:0;transition:background .2s}
+.troca input::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:var(--txt);transition:transform .2s}
+.troca input:checked{background:var(--ronco)}
+.troca input:checked::after{transform:translateX(20px)}
+.calN{font-size:13px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--ronco)}
+.calT{font-size:30px;font-weight:800;letter-spacing:-.02em;margin-top:4px}
+.calF{font-size:19px;line-height:1.45;color:var(--txt);margin-top:10px;min-height:84px}
+.anel{position:relative;width:min(64vw,34vh,260px);aspect-ratio:1;margin:22px auto 0}
+.anel svg{display:block;width:100%;height:100%;transform:rotate(-90deg)}
+.anel circle{fill:none;stroke-width:5}
+.anel .miolo{inset:0}
+.res li{align-items:flex-start;font-size:15px;line-height:1.45}
+.res i{font-style:normal;width:24px;height:24px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;background:rgba(99,214,184,.16);color:var(--mov)}
+.res i.at{background:rgba(255,180,84,.16);color:var(--ronco)}
+.chip{font-size:12px;font-weight:700;color:var(--ronco);padding:5px 11px;border-radius:99px;background:rgba(255,180,84,.12)}
+.chip[hidden]{display:none}
+
 /* ---------- barra de abas ---------- */
 nav{position:absolute;left:50%;bottom:calc(var(--baixo) + 14px);transform:translateX(-50%);z-index:4;display:flex;gap:4px;padding:6px;border-radius:99px;
   background:rgba(24,27,39,.78);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);
@@ -198,7 +229,7 @@ nav button.on span{display:inline}
   </div>
   <p class="aviso" id="aviso" role="alert"></p>
 
-  <div class="dicas"><span>Celular na tomada</span><span>Sobre o colchão</span><span>Fique nesta tela</span></div>
+  <div class="dicas"><span>Celular na tomada</span><span>Sobre o colchão</span><span>Fique nesta tela</span><button class="chip" id="chipCal" hidden>Calibrar antes da primeira noite ›</button></div>
   <button class="ultima" id="ultima" hidden>
     <span class="g"><small>Última noite</small><b id="ultimaTxt"></b></span><span class="seta">›</span>
   </button>
@@ -263,6 +294,14 @@ nav button.on span{display:inline}
 <main class="tela" id="tAjustes">
   <h1 class="titulo">Ajustes</h1>
   <div class="cartao">
+    <p class="linha">Calibração por voz</p>
+    <p class="nota" id="calEstado" style="margin:4px 0 12px"></p>
+    <div style="display:flex;gap:10px">
+      <button class="btn fino sol" id="btnCal">Calibrar</button>
+      <button class="btn fino" id="btnCalZera" hidden>Voltar ao padrão</button>
+    </div>
+  </div>
+  <div class="cartao" style="margin-top:10px">
     <label class="linha" for="sens">Sensibilidade <span class="num" id="sensVal">+10 dB</span></label>
     <input type="range" id="sens" min="5" max="20" step="1" value="10">
     <div class="medidor" aria-hidden="true"><i id="mNivel"></i><b id="mFundo"></b><b class="lim" id="mLimiar"></b></div>
@@ -285,6 +324,44 @@ nav button.on span{display:inline}
     <button class="btn fino perigo" id="btnTudo" style="width:100%;background:var(--sup2)">Apagar todas as noites</button>
   </div>
   <p class="nota" style="text-align:center;margin-top:22px">Tudo fica só neste aparelho. Nada é enviado.</p>
+</main>
+
+<!-- ============ CALIBRAÇÃO ============ -->
+<main class="tela" id="tCal">
+  <div class="calv on" id="calIntro">
+    <h1 class="titulo">Calibrar</h1>
+    <p class="lead"><b>Deite do jeito que você dorme</b> e deixe o celular onde ele vai passar a noite. O app fala em voz alta o que fazer e escuta você. Leva 1 minuto.</p>
+    <ul class="passos">
+      <li><i>1</i><span class="g">Ficar em silêncio</span></li>
+      <li><i>2</i><span class="g">Respirar calmo e depois fundo</span></li>
+      <li><i>3</i><span class="g">Dar umas roncadinhas</span></li>
+      <li><i>4</i><span class="g">Se mexer na cama</span></li>
+    </ul>
+    <label class="troca"><span>Dorme alguém ao lado?<small>Testa se os sons da outra pessoa se misturam com os seus.</small></span><input type="checkbox" id="calLado"></label>
+    <div class="fundo">
+      <button class="btn sol" id="btnCalVai">Começar</button>
+      <button class="btn fino" id="btnCalSai">Agora não</button>
+    </div>
+  </div>
+  <div class="calv" id="calRoda">
+    <p class="calN" id="calN"></p>
+    <h1 class="calT" id="calT"></h1>
+    <p class="calF" id="calF" aria-live="polite"></p>
+    <div class="anel">
+      <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" stroke="rgba(255,255,255,.08)"/><circle id="calArco" cx="60" cy="60" r="54" stroke="#ffb454" stroke-linecap="round" stroke-dasharray="339.3" stroke-dashoffset="339.3"/></svg>
+      <div class="miolo" id="calMiolo"><span class="grande num" id="calSeg"></span><span class="leg" id="calLeg"></span></div>
+    </div>
+    <div class="fundo"><button class="btn fino" id="btnCalPara">Cancelar</button></div>
+  </div>
+  <div class="calv" id="calFim">
+    <h1 class="titulo">Calibrado</h1>
+    <ul class="res" id="calRes"></ul>
+    <p class="nota">Ronco de mentira não é igual ao de verdade. Nas primeiras noites, ouça os clipes; se faltar ou sobrar ronco, refaça a calibração ou mexa na sensibilidade.</p>
+    <div class="fundo">
+      <button class="btn sol" id="btnCalOk">Concluir</button>
+      <button class="btn fino" id="btnCalDeNovo">Refazer</button>
+    </div>
+  </div>
 </main>
 
 <nav id="abas" aria-label="Seções">
@@ -436,7 +513,7 @@ function desenharDial(svg, n, aoVivo){
 
 /* ---------- início e fim ---------- */
 async function iniciar(){
-  aviso('');
+  aviso(''); calParar();
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
     aviso('O microfone não está disponível aqui. Abra o app no Safari por um endereço https.');
     return;
@@ -623,8 +700,9 @@ function fecharEvento(fim){
   e.low = e.n ? e.low / e.n : 0; delete e.n;
   e.over = Math.round(e.over * 10) / 10; e.peak = Math.round(e.peak * 10) / 10; e.low = Math.round(e.low * 100) / 100;
   // Ronco provável: som grave, de 0,35 a 5 s, repetido no ritmo da respiração.
-  const cand = e.low >= 0.55 && e.dur >= 350 && e.dur <= 5000;
-  if (cand) {
+  const cand = e.low >= (P && P.low || 0.55) && e.dur >= 350 && e.dur <= 5000;
+  if (cand && P && P.lado && e.over < P.lado) e.lado = 1;   // fraco demais para ser de quem calibrou
+  else if (cand) {
     if (ultimoCand && e.t - ultimoCand.t >= 1800 && e.t - ultimoCand.t <= 9000) { e.kind = 'ronco'; ultimoCand.kind = 'ronco'; }
     ultimoCand = e;
   }
@@ -670,19 +748,19 @@ function pedirMovimento(){
     return DeviceMotionEvent.requestPermission().then(r => r === 'granted').catch(() => false);
   return Promise.resolve(true);
 }
+function forca(m){                  // quanto o celular balançou, em m/s²
+  const a = m.acceleration;
+  if (a && a.x != null) return Math.hypot(a.x, a.y, a.z);
+  const g = m.accelerationIncludingGravity; if (!g || g.x == null) return null;
+  const mag = Math.hypot(g.x, g.y, g.z);
+  media += (mag - media) * 0.02; return Math.abs(mag - media);
+}
 function fecharMov(){ mov.peak = Math.round(mov.peak * 100) / 100; S.moves.push(mov); mov = null; }
 function movimento(m){
   const agora = Date.now();
   if (!ativo || agora - S.start < 20000) return;      // tempo para pousar o celular
-  let d;
-  const a = m.acceleration;
-  if (a && a.x != null) d = Math.hypot(a.x, a.y, a.z);
-  else {
-    const g = m.accelerationIncludingGravity; if (!g || g.x == null) return;
-    const mag = Math.hypot(g.x, g.y, g.z);
-    media += (mag - media) * 0.02; d = Math.abs(mag - media);
-  }
-  if (d > 0.15) {
+  const d = forca(m); if (d == null) return;
+  if (d > (P && P.mov || 0.15)) {
     picos.push(agora); while (picos.length && agora - picos[0] > 1000) picos.shift();
     if (picos.length >= 3) {
       if (mov && agora - (mov.t + mov.dur) < 15000) { mov.dur = agora - mov.t; mov.peak = Math.max(mov.peak, d); }
@@ -722,6 +800,7 @@ function pintarDormir(soRelogio){
   for (const id of ['vRonco', 'vRuido', 'vMov']) $(id).textContent = '–';
   const u = noites[0];
   $('ultima').hidden = !u;
+  $('chipCal').hidden = !!P;
   if (u) { const r = resumo(u); $('ultimaTxt').textContent = dur(r.fim - u.start) + ' · ronco ' + dur(r.tRonco); }
   desenharDial($('dial'), null, false);
 }
@@ -816,7 +895,7 @@ function pintarEventos(){
   for (const e of todos.slice(-limite).reverse()) {
     const li = document.createElement('li');
     li.innerHTML = '<span class="k" style="background:var(--' + (e.kind === 'ronco' ? 'ronco' : 'ruido') + ')"></span>' +
-      '<span class="g num">' + hms(e.t) + ' <small>' + (e.kind === 'ronco' ? 'ronco' : 'barulho') + ' · ' + dur(e.dur) + ' · +' + Math.round(e.over) + ' dB</small></span>';
+      '<span class="g num">' + hms(e.t) + ' <small>' + (e.kind === 'ronco' ? 'ronco' : e.lado ? 'som ao lado' : 'barulho') + ' · ' + dur(e.dur) + ' · +' + Math.round(e.over) + ' dB</small></span>';
     if (urls.has(e.t)) {
       const b = document.createElement('button');
       b.className = 'tocar'; b.setAttribute('aria-label', 'Ouvir'); b.innerHTML = ICO_TOCAR;
@@ -875,6 +954,192 @@ function linha(n){
   g.textAlign = 'right'; g.fillText(hm(t0 + span), W, H);
 }
 
+/* ---------- calibração guiada por voz ---------- */
+const K_CAL = 'monitorSono.cal';
+let P = null;                       // perfil: {t, sens, low, mov, lado}
+try { P = JSON.parse(localStorage.getItem(K_CAL)); } catch (e) {}
+const PASSOS = [
+  {id: 'quieto', t: 'Silêncio', f: 'Fique em silêncio, sem se mexer, por alguns segundos.', s: 6},
+  {id: 'calma', t: 'Respiração calma', f: 'Agora respire normalmente, como se estivesse dormindo.', s: 8},
+  {id: 'fundo', t: 'Respiração funda', f: 'Agora respire fundo, com força, algumas vezes.', s: 8},
+  {id: 'ronco', t: 'Ronco', f: 'Agora dê umas roncadinhas. Umas quatro ou cinco.', s: 10},
+  {id: 'mexe', t: 'Movimento', f: 'Agora se mexa na cama. Vire de um lado para o outro.', s: 8},
+  {id: 'lado', t: 'Quem dorme ao lado', f: 'Por último, você fica em silêncio. Peça para quem está ao lado roncar ou respirar bem alto.', s: 10}
+];
+let cal = null, falaAtual = null;
+const espera = ms => new Promise(ok => setTimeout(ok, ms));
+function falar(txt){
+  return new Promise(ok => {
+    let feito = false;
+    const fim = () => { if (!feito) { feito = true; ok(); } };
+    setTimeout(fim, 2500 + txt.length * 90);       // se a voz não avisar que terminou
+    if (!('speechSynthesis' in window)) return;
+    try {
+      const u = falaAtual = new SpeechSynthesisUtterance(txt);
+      u.lang = 'pt-BR'; u.rate = 0.95;
+      const v = speechSynthesis.getVoices().find(v => /^pt[-_]BR/i.test(v.lang)); if (v) u.voice = v;
+      u.onend = u.onerror = fim;
+      speechSynthesis.speak(u);
+    } catch (e) {}
+  });
+}
+function calTela(v){ for (const id of ['calIntro', 'calRoda', 'calFim']) $(id).classList.toggle('on', id === v); }
+function abrirCal(){
+  if (ativo) { toast('Encerre a gravação antes de calibrar.'); return; }
+  calTela('calIntro'); $('tCal').scrollTop = 0; $('tCal').classList.add('on');
+}
+function calParar(){
+  if (!cal) return;
+  const c = cal; cal = null; c.fim = true;
+  clearInterval(c.timer);
+  window.removeEventListener('devicemotion', calMov);
+  try { speechSynthesis.cancel(); } catch (e) {}
+  c.stream.getTracks().forEach(t => t.stop());
+  ctx.close();
+  if (wake) { wake.release().catch(() => {}); wake = null; }
+}
+function fecharCal(){ calParar(); $('tCal').classList.remove('on'); pintarCal(); pintarDormir(); }
+function calMov(m){ if (cal && cal.passo) { const d = forca(m); if (d != null) cal.mov[cal.passo].push(d); } }
+function calPasso(n, t, f, leg){ $('calN').textContent = n; $('calT').textContent = t; $('calF').textContent = f; $('calLeg').textContent = leg; $('calSeg').textContent = ''; $('calArco').style.strokeDashoffset = 339.3; }
+
+async function calIniciar(){
+  const comLado = $('calLado').checked;
+  // A primeira fala e o microfone nascem dentro do toque, como o iOS exige.
+  const pFala = falar('Vamos calibrar. Deite do jeito que você dorme e deixe o celular onde ele vai passar a noite.');
+  const AC = window.AudioContext || window.webkitAudioContext;
+  ctx = new AC();
+  const pMov = pedirMovimento();
+  let st;
+  try {
+    st = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation:false, noiseSuppression:false, autoGainControl:false}});
+  } catch (e) {
+    ctx.close(); try { speechSynthesis.cancel(); } catch (e2) {}
+    toast('Não foi possível usar o microfone. Permita o acesso e tente de novo.'); return;
+  }
+  const temMov = await pMov;
+  analyser = ctx.createAnalyser();
+  analyser.fftSize = 2048; analyser.smoothingTimeConstant = 0.3;
+  const mudo = ctx.createGain(); mudo.gain.value = 0;
+  ctx.createMediaStreamSource(st).connect(analyser); analyser.connect(mudo); mudo.connect(ctx.destination);
+  tbuf = new Float32Array(analyser.fftSize);
+  fbuf = new Float32Array(analyser.frequencyBinCount);
+  if (ctx.state !== 'running') { try { await ctx.resume(); } catch (e) {} }
+
+  const c = cal = {stream: st, fim: false, temMov, db: {}, low: {}, mov: {}, passo: null, timer: 0};
+  if (temMov) window.addEventListener('devicemotion', calMov);
+  if ('wakeLock' in navigator) navigator.wakeLock.request('screen').then(w => { if (c.fim) w.release(); else wake = w; }).catch(() => {});
+
+  const passos = PASSOS.filter(p => p.id !== 'lado' || comLado);
+  calTela('calRoda');
+  calPasso('Preparar', 'Deite e solte o celular', 'Deixe o celular onde ele vai passar a noite. As instruções vêm em voz alta.', 'aguarde');
+  await pFala; await espera(3000);
+  for (let i = 0; i < passos.length; i++) {
+    if (c.fim) return;
+    const p = passos[i];
+    calPasso((i + 1) + ' de ' + passos.length, p.t, p.f, 'ouça');
+    await falar(p.f); await espera(400);
+    if (c.fim) return;
+    await calMedir(c, p);
+  }
+  if (c.fim) return;
+  const linhas = calCalcular(c, comLado);
+  calParar();
+  $('calRes').innerHTML = '';
+  for (const [ok, txt] of linhas) {
+    const li = document.createElement('li');
+    li.innerHTML = '<i' + (ok ? '>✓' : ' class="at">!') + '</i><span class="g"></span>';
+    li.querySelector('.g').textContent = txt;
+    $('calRes').appendChild(li);
+  }
+  calTela('calFim'); $('tCal').scrollTop = 0;
+  falar('Pronto. Pode pegar o celular.');
+}
+function calMedir(c, p){
+  return new Promise(ok => {
+    const db = c.db[p.id] = [], low = c.low[p.id] = []; c.mov[p.id] = [];
+    const t0 = Date.now(); c.passo = p.id;
+    $('calLeg').textContent = 'ouvindo';
+    c.timer = setInterval(() => {
+      analyser.getFloatTimeDomainData(tbuf);
+      let soma = 0;
+      for (let i = 0; i < tbuf.length; i++) soma += tbuf[i] * tbuf[i];
+      const v = 10 * Math.log10(soma / tbuf.length + 1e-12);
+      if (v > -100) { db.push(v); low.push(graves()); }
+      const dt = Date.now() - t0, piso = c.piso == null ? v : c.piso;
+      $('calSeg').textContent = Math.max(0, Math.ceil(p.s - dt / 1000));
+      $('calArco').style.strokeDashoffset = (339.3 * (1 - Math.min(1, dt / (p.s * 1000)))).toFixed(1);
+      $('calMiolo').style.setProperty('--nv', Math.max(0, Math.min(1, (v - piso) / 25)).toFixed(2));
+      if (dt >= p.s * 1000) {
+        clearInterval(c.timer); c.passo = null;
+        if (p.id === 'quieto') c.piso = quantil(db, .5);
+        ok();
+      }
+    }, 100);
+  });
+}
+function quantil(a, q){ if (!a.length) return null; const o = a.slice().sort((x, y) => x - y); return o[Math.min(o.length - 1, Math.floor(q * o.length))]; }
+const lim = (v, a, b) => Math.max(a, Math.min(b, v));
+function calCalcular(c, comLado){
+  const piso = c.piso == null ? -60 : c.piso, L = [];
+  const acima = id => { const v = quantil(c.db[id] || [], .9); return v == null ? 0 : v - piso; };
+  // graves só nos trechos altos do passo, que é onde está o som pedido
+  const grave = (id, corte) => { const g = c.low[id].filter((x, i) => c.db[id][i] > piso + corte); return g.length ? g.reduce((s, x) => s + x, 0) / g.length : null; };
+  const oFundo = acima('fundo'), oRonco = acima('ronco');
+  const novo = {t: Date.now(), sens: +$('sens').value, low: null, mov: null, lado: null};
+
+  if (oRonco >= 6) {
+    novo.sens = lim(Math.round(oRonco > oFundo + 4 ? (oFundo + oRonco) / 2 : oRonco - 3), 5, 20);
+    const gR = grave('ronco', Math.max(3, oRonco / 2)), gF = oFundo >= 3 ? grave('fundo', 3) : null;
+    if (gR != null) {
+      let low = lim(gR - 0.15, 0.3, 0.7);
+      if (gF != null && gF < gR && gF > low) low = Math.min(0.7, (gF + gR) / 2);
+      novo.low = Math.round(low * 100) / 100;
+    }
+    L.push([true, 'Seu ronco chega ' + Math.round(oRonco) + ' dB acima do ruído do quarto. Sons a partir de +' + novo.sens + ' dB passam a ser registrados.']);
+    if (oRonco > oFundo + 4) L.push([true, 'Respiração funda (+' + Math.round(oFundo) + ' dB) fica abaixo do limite e não entra como barulho.']);
+    else L.push([false, 'Sua respiração funda soa quase tão alta quanto o ronco. Ela pode aparecer na lista como barulho.']);
+  } else {
+    L.push([false, 'Não ouvi o ronco direito (só +' + Math.round(oRonco) + ' dB). Deixe o celular mais perto da cabeça e refaça. A sensibilidade ficou como estava.']);
+  }
+
+  if (!c.temMov) L.push([false, 'Este aparelho não liberou o sensor de movimento.']);
+  else {
+    const parado = Math.max(0, ...c.mov.quieto.slice(-600)), mexe = quantil(c.mov.mexe, .9) || 0;
+    if (mexe > Math.max(0.08, parado * 2)) {
+      novo.mov = Math.round(lim(Math.max(parado * 2.5, mexe * 0.35), 0.05, 0.5) * 100) / 100;
+      L.push([true, 'Movimento na cama sentido com clareza. O limite foi ajustado ao seu colchão.']);
+    } else L.push([false, 'O celular quase não sentiu você se mexer. Deixe-o sobre o colchão, não no criado-mudo.']);
+  }
+
+  if (comLado) {
+    const oLado = acima('lado');
+    if (oLado < 4) L.push([true, 'Quem dorme ao lado quase não chega ao microfone (+' + Math.round(oLado) + ' dB). Não atrapalha.']);
+    else if (oRonco >= 6 && oRonco - oLado >= 5) {
+      novo.lado = Math.round((oRonco + oLado) / 2);
+      L.push([true, 'Quem dorme ao lado chega ' + Math.round(oRonco - oLado) + ' dB mais fraco que você. Roncos abaixo de +' + novo.lado + ' dB serão marcados como "som ao lado".']);
+    } else L.push([false, 'Os sons de quem dorme ao lado chegam quase tão altos quanto os seus e vão se misturar. Coloque o celular do seu lado da cama, mais perto da sua cabeça, e refaça.']);
+  }
+
+  P = novo;
+  try { localStorage.setItem(K_CAL, JSON.stringify(P)); localStorage.setItem(K_SENS, P.sens); } catch (e) {}
+  $('sens').value = P.sens; lerSens();
+  return L;
+}
+function pintarCal(){
+  $('calEstado').textContent = P ? 'Feita em ' + new Date(P.t).toLocaleDateString('pt-BR', {day: 'numeric', month: 'long'}) + '. Refaça se mudar o celular de lugar.'
+    : 'Ainda não feita. Deitado na cama, o app pede em voz alta para você respirar, roncar e se mexer, e se ajusta a você. Leva 1 minuto.';
+  $('btnCal').textContent = P ? 'Refazer' : 'Calibrar';
+  $('btnCalZera').hidden = !P;
+}
+$('btnCal').onclick = $('chipCal').onclick = abrirCal;
+$('btnCalVai').onclick = calIniciar;
+$('btnCalSai').onclick = $('btnCalPara').onclick = $('btnCalOk').onclick = fecharCal;
+$('btnCalDeNovo').onclick = () => calTela('calIntro');
+$('btnCalZera').onclick = () => {
+  P = null; try { localStorage.removeItem(K_CAL); } catch (e) {}
+  $('sens').value = 10; $('sens').oninput(); pintarCal(); pintarDormir(); toast('Calibração removida');
+};
+
 /* ---------- tela apagada ---------- */
 let ultimoToque = 0, sumir;
 function pintarApagada(){
@@ -901,7 +1166,7 @@ $('filtros').onclick = e => { const f = e.target.dataset.f; if (f) { filtro = f;
 
 $('abas').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
-  fecharDetalhe();
+  fecharDetalhe(); fecharCal();
   for (const x of $('abas').children) x.classList.toggle('on', x === b);
   for (const id of ['tDormir', 'tNoites', 'tAjustes']) $(id).classList.toggle('on', id === b.dataset.t);
 };
@@ -945,7 +1210,7 @@ setInterval(() => { if (!ativo && document.visibilityState === 'visible') pintar
 /* ---------- partida: carrega noites e recupera o que ficou para trás ---------- */
 function lerLocal(k){ try { const v = JSON.parse(localStorage.getItem(k)); if (v && v.start && v.events) return v; } catch (e) {} return null; }
 async function partida(){
-  pintarDormir(); pintarNoites();
+  pintarDormir(); pintarNoites(); pintarCal();
   const ok = await abrirBanco();
   if (ok) noites = (await noBanco('noites', 'readonly', s => s.getAll())) || [];
   else { try { noites = JSON.parse(localStorage.getItem(K_RESERVA)) || []; } catch (e) { noites = []; } }
