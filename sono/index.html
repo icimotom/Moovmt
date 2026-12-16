@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monitor de sono</title>
+<style>
+:root{
+  /* tema único escuro, para uso à noite; uma coluna, resumo antes do detalhe */
+  --bg:#0b0d12; --panel:#141821; --line:#252b38; --text:#e8e6df; --muted:#8f95a3;
+  --ronco:#f2b35e; --ruido:#7d9bc4; --mov:#5fc9b0; --falha:#e86a5c;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);
+  font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+body{padding:20px 16px 48px;max-width:640px;margin:0 auto;touch-action:manipulation}
+h1{font-size:22px;margin:0;letter-spacing:-.01em}
+h2{font-size:13px;margin:0 0 10px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+p{margin:0}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.pill{font-size:13px;padding:4px 10px;border-radius:99px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.pill.on{color:var(--bg);background:var(--ronco);border-color:var(--ronco);font-weight:600}
+section{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:12px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+button{font:inherit;color:var(--text);background:#1d2330;border:1px solid var(--line);border-radius:10px;padding:12px 14px;flex:1;min-width:140px}
+button.main{background:var(--ronco);border-color:var(--ronco);color:#1a1405;font-weight:700}
+button.main.stop{background:var(--falha);border-color:var(--falha);color:#fff}
+button:disabled{opacity:.45}
+button:focus-visible,input:focus-visible{outline:2px solid var(--ronco);outline-offset:2px}
+button.mini{flex:none;min-width:0;padding:6px 10px;font-size:14px}
+label{display:block;font-size:14px;color:var(--muted);margin-top:14px}
+input[type=range]{width:100%;margin-top:6px;accent-color:var(--ronco)}
+.meter{position:relative;height:14px;background:#0d1017;border-radius:7px;overflow:hidden;margin-top:6px}
+.meter i{position:absolute;top:0;bottom:0;left:0;width:0;background:var(--ruido)}
+.meter b{position:absolute;top:0;bottom:0;width:2px;background:var(--muted)}
+.meter b.thr{background:var(--ronco)}
+.note{font-size:13px;color:var(--muted);margin-top:8px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{background:#0f131b;border-radius:10px;padding:10px 12px;border-left:3px solid var(--line)}
+.tile strong{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.tile span{font-size:13px;color:var(--muted)}
+.t-ronco{border-left-color:var(--ronco)} .t-ruido{border-left-color:var(--ruido)}
+.t-mov{border-left-color:var(--mov)} .t-falha{border-left-color:var(--falha)}
+canvas{display:block;width:100%;height:130px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:14px;font-variant-numeric:tabular-nums}
+li:first-child{border-top:0}
+li .k{width:9px;height:9px;border-radius:2px;flex:none}
+li .g{flex:1;min-width:0}
+li small{color:var(--muted)}
+.empty{font-size:14px;color:var(--muted)}
+#noite{position:fixed;inset:0;background:#000;z-index:9;display:none;align-items:center;justify-content:center;text-align:center}
+#noite p{color:#3a3a3a;font-size:14px;transition:opacity 1s}
+#erro{color:var(--falha);font-size:14px;margin-top:10px;display:none}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <h1>Monitor de sono</h1>
+  <span class="pill" id="estado">parado</span>
+</div>
+
+<section>
+  <div class="row">
+    <button class="main" id="btnIniciar">Iniciar gravação</button>
+    <button id="btnNoite" disabled>Modo noite (tela preta)</button>
+  </div>
+  <p id="erro"></p>
+  <label for="sens">Sensibilidade: registrar sons <span id="sensVal">10</span> dB acima do ruído de fundo
+    <input type="range" id="sens" min="5" max="20" step="1" value="10">
+  </label>
+  <label>Nível do microfone
+    <div class="meter"><i id="mNivel"></i><b id="mFundo"></b><b class="thr" id="mLimiar"></b></div>
+  </label>
+  <p class="note">Traço cinza: ruído de fundo. Traço amarelo: limiar. Deixe o celular na tomada, sobre o colchão, e não saia desta página.</p>
+</section>
+
+<section>
+  <h2 id="tituloResumo">Resumo</h2>
+  <div class="tiles">
+    <div class="tile t-ronco"><strong id="sRonco">0 s</strong><span id="sRoncoN">ronco provável</span></div>
+    <div class="tile t-ruido"><strong id="sRuido">0</strong><span>outros barulhos</span></div>
+    <div class="tile t-mov"><strong id="sMov">0</strong><span id="sMovL">movimentos</span></div>
+    <div class="tile t-falha"><strong id="sFalha">0</strong><span id="sFalhaL">interrupções</span></div>
+  </div>
+  <p class="note" id="sDur"></p>
+</section>
+
+<section>
+  <h2>Linha do tempo</h2>
+  <canvas id="linha"></canvas>
+  <div class="legend">
+    <span><i style="background:var(--ronco)"></i>ronco provável</span>
+    <span><i style="background:var(--ruido)"></i>outro barulho</span>
+    <span><i style="background:var(--mov)"></i>movimento</span>
+    <span><i style="background:var(--falha)"></i>interrupção</span>
+  </div>
+</section>
+
+<section>
+  <h2>Interrupções na captura</h2>
+  <p class="note" style="margin:0 0 6px">Teste da tela bloqueada: inicie, bloqueie o iPhone por 1 minuto e volte. Se a captura parou, o intervalo aparece aqui.</p>
+  <ul id="listaFalhas"></ul>
+</section>
+
+<section>
+  <h2>Eventos de som</h2>
+  <ul id="listaEventos"></ul>
+  <p class="note">A classificação de ronco é uma estimativa (som grave, curto e repetido no ritmo da respiração). Ouça os clipes para confirmar. Os clipes ficam salvos no Safari até a próxima gravação.</p>
+</section>
+
+<section>
+  <div class="row">
+    <button id="btnExportar">Exportar dados (JSON)</button>
+    <button id="btnLimpar">Apagar registro</button>
+  </div>
+</section>
+
+<div id="noite"><p id="noiteTxt">Gravando.<br>Toque duas vezes para voltar.</p></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const KEY = 'monitorSono.v1';
+const MAX_CLIPES = 40;
+
+let S = null;                       // sessão: {start,end,events,moves,gaps}
+let ativo = false;
+let ctx, stream, analyser, tbuf, fbuf, loop, beat, pintor, wake = null;
+let fundo = -60, calib = [], acima = 0, abaixo = 0, ev = null, rec = null;
+let ultimoBeat = 0, mudoDesde = 0, ultimoCand = null;
+const clipes = new Map();           // início do evento -> URL do áudio
+let tocando = null;
+
+/* ---------- utilidades ---------- */
+const hora = t => new Date(t).toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+const horaCurta = t => new Date(t).toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'});
+function dur(ms){
+  const s = Math.round(ms / 1000);
+  if (s < 60) return s + ' s';
+  const m = Math.floor(s / 60);
+  if (m < 60) return m + ' min ' + (s % 60) + ' s';
+  return Math.floor(m / 60) + ' h ' + (m % 60) + ' min';
+}
+function salvar(){
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+}
+function carregar(){
+  try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && v.start) return v; } catch (e) {}
+  return null;
+}
+/* ---------- clipes guardados no aparelho (IndexedDB) ---------- */
+let banco = null;
+function abrirBanco(){
+  return new Promise(ok => {
+    try {
+      const r = indexedDB.open('monitorSono', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('clipes');
+      r.onsuccess = () => { banco = r.result; ok(true); };
+      r.onerror = () => ok(false);
+    } catch (e) { ok(false); }
+  });
+}
+function noBanco(fn){
+  if (!banco) return;
+  try { fn(banco.transaction('clipes', 'readwrite').objectStore('clipes')); } catch (e) {}
+}
+function lerClipes(){
+  if (!banco) return;
+  try {
+    const cur = banco.transaction('clipes').objectStore('clipes').openCursor();
+    cur.onsuccess = () => {
+      const c = cur.result;
+      if (!c) { desenhar(); return; }
+      if (!clipes.has(c.key)) clipes.set(c.key, URL.createObjectURL(new Blob([c.value.buf], {type: c.value.type})));
+      c.continue();
+    };
+  } catch (e) {}
+}
+function erro(msg){ $('erro').textContent = msg; $('erro').style.display = msg ? 'block' : 'none'; }
+
+/* ---------- início e fim ---------- */
+async function iniciar(){
+  erro('');
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    erro('O microfone não está disponível aqui. Abra esta página no Safari por um endereço https.');
+    return;
+  }
+  // Criados dentro do toque, como o iOS exige.
+  const AC = window.AudioContext || window.webkitAudioContext;
+  ctx = new AC();
+  const pMov = pedirMovimento();
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation:false, noiseSuppression:false, autoGainControl:false}});
+  } catch (e) {
+    erro('Não foi possível usar o microfone. Permita o acesso nos ajustes do Safari e tente de novo.');
+    ctx.close(); return;
+  }
+  const temMov = await pMov;
+
+  const src = ctx.createMediaStreamSource(stream);
+  analyser = ctx.createAnalyser();
+  analyser.fftSize = 2048; analyser.smoothingTimeConstant = 0.3;
+  const mudo = ctx.createGain(); mudo.gain.value = 0;
+  src.connect(analyser); analyser.connect(mudo); mudo.connect(ctx.destination);
+  tbuf = new Float32Array(analyser.fftSize);
+  fbuf = new Float32Array(analyser.frequencyBinCount);
+  if (ctx.state !== 'running') { try { await ctx.resume(); } catch (e) {} }
+
+  for (const u of clipes.values()) URL.revokeObjectURL(u);
+  clipes.clear();
+  noBanco(s => s.clear());
+  S = {start: Date.now(), end: null, events: [], moves: [], gaps: [], movimento: temMov};
+  calib = []; acima = abaixo = 0; ev = null; ultimoCand = null; mudoDesde = 0;
+  ultimoBeat = Date.now(); ativo = true;
+
+  const faixa = stream.getAudioTracks()[0];
+  faixa.onended = () => { if (ativo) falha(Date.now(), Date.now(), 'o sistema encerrou o microfone'); };
+
+  loop = setInterval(amostra, 100);
+  beat = setInterval(batimento, 1000);
+  pintor = setInterval(desenhar, 2000);
+  if (temMov) window.addEventListener('devicemotion', movimento);
+  pedirWake();
+  interfaceAtiva(true);
+  desenhar();
+}
+
+function parar(){
+  if (!ativo) return;
+  ativo = false;
+  clearInterval(loop); clearInterval(beat); clearInterval(pintor);
+  window.removeEventListener('devicemotion', movimento);
+  if (ev) fecharEvento(Date.now());
+  pararClipe();
+  if (mudoDesde) { falha(mudoDesde, Date.now(), 'microfone sem sinal'); mudoDesde = 0; }
+  if (mov) { S.moves.push(mov); mov = null; }
+  stream.getTracks().forEach(t => t.stop());
+  ctx.close();
+  if (wake) { wake.release().catch(() => {}); wake = null; }
+  S.end = Date.now();
+  salvar();
+  $('noite').style.display = 'none';
+  interfaceAtiva(false);
+  desenhar();
+}
+
+function interfaceAtiva(on){
+  const b = $('btnIniciar');
+  b.textContent = on ? 'Parar gravação' : 'Iniciar gravação';
+  b.classList.toggle('stop', on);
+  $('btnNoite').disabled = !on;
+  $('estado').textContent = on ? 'gravando' : 'parado';
+  $('estado').classList.toggle('on', on);
+}
+
+/* ---------- tela ligada ---------- */
+async function pedirWake(){
+  if (!('wakeLock' in navigator)) { erro('Este navegador não mantém a tela ligada sozinho. Desative o bloqueio automático nos Ajustes do iPhone.'); return; }
+  try { wake = await navigator.wakeLock.request('screen'); } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => {
+  if (ativo && document.visibilityState === 'visible') { pedirWake(); batimento(); desenhar(); }
+});
+
+/* ---------- vigia de interrupções ---------- */
+function falha(de, ate, motivo){
+  S.gaps.push({from: de, to: ate, why: motivo});
+  salvar();
+}
+function batimento(){
+  const agora = Date.now();
+  if (agora - ultimoBeat > 3500) {
+    falha(ultimoBeat, agora, 'página suspensa (tela bloqueada ou Safari em segundo plano)');
+    if (ev) { ev = null; pararClipe(); }
+    acima = abaixo = 0;
+  }
+  ultimoBeat = agora;
+  if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
+  if (agora % 30000 < 1000) salvar();
+}
+
+/* ---------- análise do som ---------- */
+function amostra(){
+  analyser.getFloatTimeDomainData(tbuf);
+  let soma = 0;
+  for (let i = 0; i < tbuf.length; i++) soma += tbuf[i] * tbuf[i];
+  const db = 10 * Math.log10(soma / tbuf.length + 1e-12);
+  const agora = Date.now();
+
+  // Sinal zerado: o sistema calou o microfone mesmo com a página viva.
+  if (db < -100) {
+    if (!mudoDesde) mudoDesde = agora;
+    return;
+  }
+  if (mudoDesde) {
+    if (agora - mudoDesde > 3000) falha(mudoDesde, agora, 'microfone sem sinal');
+    mudoDesde = 0;
+  }
+
+  if (calib.length < 30) {            // 3 s para medir o ruído do quarto
+    calib.push(db);
+    if (calib.length === 30) fundo = calib.slice().sort((a, b) => a - b)[15];
+    medidor(db); return;
+  }
+
+  const limiar = fundo + (+$('sens').value);
+  const alto = db > limiar;
+
+  if (!ev) {
+    // O fundo desce rápido e sobe devagar, para acompanhar ventilador, rua etc.
+    fundo += (db - fundo) * (db < fundo ? 0.05 : 0.002);
+    acima = alto ? acima + 1 : 0;
+    if (acima >= 3) {
+      ev = {t: agora - 300, dur: 0, peak: db, over: db - fundo, low: 0, n: 0, kind: 'ruido'};
+      abaixo = 0; acima = 0;
+      iniciarClipe(ev);
+    }
+  }
+  if (ev) {
+    if (db > ev.peak) { ev.peak = db; ev.over = db - fundo; }
+    ev.low += graves(); ev.n++;
+    abaixo = alto ? 0 : abaixo + 1;
+    if (abaixo >= 15) fecharEvento(agora - 1500);
+    else if (agora - ev.t > 60000) { fecharEvento(agora); fundo = db; }  // barulho contínuo vira fundo
+  }
+  medidor(db);
+}
+
+// Fração da energia entre 70 e 600 Hz, onde o ronco se concentra.
+function graves(){
+  analyser.getFloatFrequencyData(fbuf);
+  const hz = ctx.sampleRate / analyser.fftSize;
+  const a = Math.max(1, Math.round(70 / hz)), b = Math.round(600 / hz), c = Math.min(fbuf.length - 1, Math.round(4000 / hz));
+  let baixo = 0, total = 0;
+  for (let i = a; i <= c; i++) {
+    const p = Math.pow(10, fbuf[i] / 10);
+    total += p; if (i <= b) baixo += p;
+  }
+  return total > 0 ? baixo / total : 0;
+}
+
+function fecharEvento(fim){
+  const e = ev; ev = null; abaixo = 0;
+  e.dur = Math.max(200, fim - e.t);
+  e.low = e.n ? e.low / e.n : 0; delete e.n;
+  e.over = Math.round(e.over * 10) / 10; e.peak = Math.round(e.peak * 10) / 10; e.low = Math.round(e.low * 100) / 100;
+  // Ronco provável: som grave, de 0,35 a 5 s, repetido no ritmo da respiração.
+  const cand = e.low >= 0.55 && e.dur >= 350 && e.dur <= 5000;
+  if (cand) {
+    if (ultimoCand && e.t - ultimoCand.t >= 1800 && e.t - ultimoCand.t <= 9000) { e.kind = 'ronco'; ultimoCand.kind = 'ronco'; }
+    ultimoCand = e;
+  }
+  if (S.events.length < 5000) S.events.push(e);
+  pararClipe();
+}
+
+/* ---------- clipes de áudio ---------- */
+function iniciarClipe(e){
+  if (!window.MediaRecorder || rec) return;
+  try {
+    const r = new MediaRecorder(stream), partes = [];
+    r.ondataavailable = d => { if (d.data && d.data.size) partes.push(d.data); };
+    r.onstop = () => guardarClipe(e, new Blob(partes, {type: r.mimeType}));
+    r.start();
+    rec = {r, timer: setTimeout(pararClipe, 20000)};
+  } catch (err) {}
+}
+function pararClipe(){
+  if (!rec) return;
+  clearTimeout(rec.timer);
+  try { rec.r.stop(); } catch (err) {}
+  rec = null;
+}
+function guardarClipe(e, blob){
+  if (!blob.size) return;
+  clipes.set(e.t, URL.createObjectURL(blob));
+  blob.arrayBuffer().then(buf => noBanco(s => s.put({buf, type: blob.type}, e.t))).catch(() => {});
+  if (clipes.size > MAX_CLIPES) {      // mantém os mais altos
+    let pior = null;
+    for (const x of S.events) if (clipes.has(x.t) && (!pior || x.over < pior.over)) pior = x;
+    if (pior) { URL.revokeObjectURL(clipes.get(pior.t)); clipes.delete(pior.t); noBanco(s => s.delete(pior.t)); }
+  }
+}
+function tocar(t){
+  if (tocando) { tocando.pause(); tocando = null; }
+  const u = clipes.get(t); if (!u) return;
+  tocando = new Audio(u); tocando.play().catch(() => {});
+}
+
+/* ---------- movimento (acelerômetro) ---------- */
+let mov = null, media = 9.8, picos = [];
+function pedirMovimento(){
+  if (typeof DeviceMotionEvent === 'undefined') return Promise.resolve(false);
+  if (typeof DeviceMotionEvent.requestPermission === 'function')
+    return DeviceMotionEvent.requestPermission().then(r => r === 'granted').catch(() => false);
+  return Promise.resolve(true);
+}
+function movimento(m){
+  const agora = Date.now();
+  if (!ativo || agora - S.start < 20000) return;      // tempo para pousar o celular
+  let d;
+  const a = m.acceleration;
+  if (a && a.x != null) d = Math.hypot(a.x, a.y, a.z);
+  else {
+    const g = m.accelerationIncludingGravity; if (!g || g.x == null) return;
+    const mag = Math.hypot(g.x, g.y, g.z);
+    media += (mag - media) * 0.02; d = Math.abs(mag - media);
+  }
+  if (d > 0.15) {
+    picos.push(agora); while (picos.length && agora - picos[0] > 1000) picos.shift();
+    if (picos.length >= 3) {
+      if (mov && agora - (mov.t + mov.dur) < 15000) { mov.dur = agora - mov.t; mov.peak = Math.max(mov.peak, d); }
+      else { if (mov) S.moves.push(mov); mov = {t: agora, dur: 0, peak: d}; }
+    }
+  }
+  if (mov && agora - (mov.t + mov.dur) >= 15000) { mov.peak = Math.round(mov.peak * 100) / 100; S.moves.push(mov); mov = null; }
+}
+
+/* ---------- desenho ---------- */
+function medidor(db){
+  const x = v => Math.max(0, Math.min(100, (v + 90) / 80 * 100));
+  $('mNivel').style.width = x(db) + '%';
+  $('mFundo').style.left = x(fundo) + '%';
+  $('mLimiar').style.left = x(fundo + (+$('sens').value)) + '%';
+}
+
+function desenhar(){
+  if (!S) { vazio(); return; }
+  const roncos = S.events.filter(e => e.kind === 'ronco');
+  const tRonco = roncos.reduce((s, e) => s + e.dur, 0);
+  const nMov = S.moves.length + (mov ? 1 : 0);
+  const tFalha = S.gaps.reduce((s, g) => s + (g.to - g.from), 0);
+  const fim = S.end || Date.now();
+
+  $('tituloResumo').textContent = ativo ? 'Resumo desta noite' : 'Resumo da última gravação';
+  $('sRonco').textContent = dur(tRonco);
+  $('sRoncoN').textContent = 'ronco provável (' + roncos.length + ' vezes)';
+  $('sRuido').textContent = S.events.length - roncos.length;
+  $('sMov').textContent = S.movimento ? nMov : 'sem sensor';
+  $('sMovL').textContent = S.movimento ? 'movimentos' : 'movimento não medido';
+  $('sFalha').textContent = S.gaps.length;
+  $('sFalhaL').textContent = S.gaps.length ? 'interrupções (' + dur(tFalha) + ')' : 'interrupções';
+  $('sDur').textContent = 'Início ' + hora(S.start) + ' · duração ' + dur(fim - S.start);
+
+  const lf = $('listaFalhas');
+  lf.innerHTML = S.gaps.length ? '' : '<li class="empty">Nenhuma até agora.</li>';
+  for (const g of S.gaps.slice(-20).reverse()) {
+    const li = document.createElement('li');
+    li.innerHTML = '<span class="k" style="background:var(--falha)"></span><span class="g"></span>';
+    li.querySelector('.g').textContent = hora(g.from) + ' a ' + hora(g.to) + ' (' + dur(g.to - g.from) + '): ' + g.why;
+    lf.appendChild(li);
+  }
+
+  const le = $('listaEventos');
+  le.innerHTML = S.events.length ? '' : '<li class="empty">Nenhum som acima do limiar até agora.</li>';
+  for (const e of S.events.slice(-30).reverse()) {
+    const li = document.createElement('li');
+    const cor = e.kind === 'ronco' ? 'var(--ronco)' : 'var(--ruido)';
+    li.innerHTML = '<span class="k" style="background:' + cor + '"></span><span class="g"></span>';
+    li.querySelector('.g').innerHTML = hora(e.t) + ' · ' + (e.kind === 'ronco' ? 'ronco provável' : 'barulho') +
+      ' <small>' + dur(e.dur) + ', +' + Math.round(e.over) + ' dB</small>';
+    if (clipes.has(e.t)) {
+      const b = document.createElement('button');
+      b.className = 'mini'; b.textContent = 'Ouvir'; b.onclick = () => tocar(e.t);
+      li.appendChild(b);
+    }
+    le.appendChild(li);
+  }
+  linha(fim);
+}
+
+function vazio(){
+  $('listaFalhas').innerHTML = '<li class="empty">Nenhuma gravação ainda.</li>';
+  $('listaEventos').innerHTML = '<li class="empty">Nenhuma gravação ainda.</li>';
+  $('sDur').textContent = 'Toque em Iniciar gravação para começar.';
+  linha(Date.now());
+}
+
+function linha(fim){
+  const c = $('linha'), r = window.devicePixelRatio || 1;
+  const W = c.clientWidth, H = c.clientHeight;
+  if (!W) return;
+  c.width = W * r; c.height = H * r;
+  const g = c.getContext('2d'); g.scale(r, r);
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const base = H - 30;
+  g.fillStyle = css('--line'); g.fillRect(0, base, W, 1);
+  if (!S) return;
+  const t0 = S.start, span = Math.max(fim - t0, 60000);
+  const x = t => (t - t0) / span * W;
+
+  g.globalAlpha = 0.35; g.fillStyle = css('--falha');
+  for (const f of S.gaps) g.fillRect(x(f.from), 0, Math.max(2, x(f.to) - x(f.from)), base);
+  g.globalAlpha = 1;
+  for (const e of S.events) {
+    const h = 6 + Math.max(0, Math.min(1, e.over / 30)) * (base - 10);
+    g.fillStyle = css(e.kind === 'ronco' ? '--ronco' : '--ruido');
+    g.fillRect(x(e.t), base - h, Math.max(1.5, e.dur / span * W), h);
+  }
+  g.fillStyle = css('--mov');
+  for (const m of S.moves.concat(mov ? [mov] : [])) g.fillRect(x(m.t), base + 4, Math.max(2, m.dur / span * W), 6);
+
+  g.fillStyle = css('--muted'); g.font = '11px -apple-system,sans-serif'; g.textBaseline = 'bottom';
+  g.textAlign = 'left'; g.fillText(horaCurta(t0), 0, H);
+  g.textAlign = 'center'; g.fillText(horaCurta(t0 + span / 2), W / 2, H);
+  g.textAlign = 'right'; g.fillText(horaCurta(t0 + span), W, H);
+}
+
+/* ---------- controles ---------- */
+$('btnIniciar').onclick = () => ativo ? parar() : iniciar();
+$('sens').oninput = () => { $('sensVal').textContent = $('sens').value; };
+
+let ultimoToque = 0, sumir;
+$('btnNoite').onclick = () => {
+  $('noite').style.display = 'flex';
+  $('noiteTxt').style.opacity = 1;
+  clearTimeout(sumir); sumir = setTimeout(() => { $('noiteTxt').style.opacity = 0; }, 4000);
+};
+$('noite').addEventListener('click', () => {
+  const agora = Date.now();
+  if (agora - ultimoToque < 450) { $('noite').style.display = 'none'; desenhar(); }
+  else { $('noiteTxt').style.opacity = 1; clearTimeout(sumir); sumir = setTimeout(() => { $('noiteTxt').style.opacity = 0; }, 2500); }
+  ultimoToque = agora;
+});
+
+$('btnExportar').onclick = () => {
+  if (!S) return;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 1)], {type: 'application/json'}));
+  a.download = 'sono-' + new Date(S.start).toISOString().slice(0, 10) + '.json';
+  a.click();
+};
+$('btnLimpar').onclick = () => {
+  if (ativo) return;
+  try { localStorage.removeItem(KEY); } catch (e) {}
+  for (const u of clipes.values()) URL.revokeObjectURL(u);
+  clipes.clear(); noBanco(s => s.clear());
+  S = null;
+  for (const id of ['sRuido', 'sMov', 'sFalha']) $(id).textContent = '0';
+  $('sRonco').textContent = '0 s'; $('sRoncoN').textContent = 'ronco provável';
+  desenhar();
+};
+
+window.addEventListener('pagehide', () => { if (S && ativo) salvar(); });
+window.addEventListener('resize', () => linha(S && S.end || Date.now()));
+
+S = carregar();
+if (S && !S.end) {                     // a página fechou no meio da gravação
+  const ult = Math.max(S.start, ...S.events.map(e => e.t + e.dur), ...S.gaps.map(g => g.to));
+  S.end = ult; salvar();
+}
+desenhar();
+abrirBanco().then(ok => { if (ok && S) lerClipes(); });
+</script>
+</body>
+</html>

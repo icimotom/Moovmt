@@ -25,6 +25,10 @@
 
 ---
 
+## Outros apps
+
+- **[Monitor de sono](https://icimotom.github.io/Moovmt/sono/)** — outro app deste repositório, em `sono/index.html`.
+
 ## O que é
 
 **Movimento** transforma o celular em um treinador pessoal. A câmera reconhece 33 pontos do corpo (ombros, cotovelos, punhos, quadril, joelhos, cabeça) **sem marcadores nem roupas especiais**, e o app:
@@ -110,6 +114,7 @@ index.html            o app inteiro (interface, detecção, exercícios, notas)
 sw.js                 funcionamento offline
 manifest.webmanifest  nome, ícones e cores do app instalado
 icone-*.png           ícones
+sono/index.html       Monitor de sono (outro app)
 ```
 
 ## Aviso
