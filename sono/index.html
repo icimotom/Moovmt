@@ -2,192 +2,443 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07080d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sono">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icone-180.png">
+<link rel="icon" href="icone-192.png">
 <title>Monitor de sono</title>
 <style>
 :root{
-  /* tema único escuro, para uso à noite; uma coluna, resumo antes do detalhe */
-  --bg:#0b0d12; --panel:#141821; --line:#252b38; --text:#e8e6df; --muted:#8f95a3;
-  --ronco:#f2b35e; --ruido:#7d9bc4; --mov:#5fc9b0; --falha:#e86a5c;
+  --bg:#07080d; --sup:#11131c; --sup2:#181b27; --fio:rgba(255,255,255,.07);
+  --txt:#f3eee4; --mudo:#8d92a8; --apag:#565b70;
+  --ronco:#ffb454; --ruido:#8fa6d8; --mov:#63d6b8; --falha:#ff6b5e;
+  --topo:env(safe-area-inset-top,0px); --baixo:env(safe-area-inset-bottom,0px);
   color-scheme:dark;
 }
-*{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--text);
-  font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
-body{padding:20px 16px 48px;max-width:640px;margin:0 auto;touch-action:manipulation}
-h1{font-size:22px;margin:0;letter-spacing:-.01em}
-h2{font-size:13px;margin:0 0 10px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
-p{margin:0}
-.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
-.pill{font-size:13px;padding:4px 10px;border-radius:99px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
-.pill.on{color:var(--bg);background:var(--ronco);border-color:var(--ronco);font-weight:600}
-section{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:12px}
-.row{display:flex;gap:10px;flex-wrap:wrap}
-button{font:inherit;color:var(--text);background:#1d2330;border:1px solid var(--line);border-radius:10px;padding:12px 14px;flex:1;min-width:140px}
-button.main{background:var(--ronco);border-color:var(--ronco);color:#1a1405;font-weight:700}
-button.main.stop{background:var(--falha);border-color:var(--falha);color:#fff}
-button:disabled{opacity:.45}
-button:focus-visible,input:focus-visible{outline:2px solid var(--ronco);outline-offset:2px}
-button.mini{flex:none;min-width:0;padding:6px 10px;font-size:14px}
-label{display:block;font-size:14px;color:var(--muted);margin-top:14px}
-input[type=range]{width:100%;margin-top:6px;accent-color:var(--ronco)}
-.meter{position:relative;height:14px;background:#0d1017;border-radius:7px;overflow:hidden;margin-top:6px}
-.meter i{position:absolute;top:0;bottom:0;left:0;width:0;background:var(--ruido)}
-.meter b{position:absolute;top:0;bottom:0;width:2px;background:var(--muted)}
-.meter b.thr{background:var(--ronco)}
-.note{font-size:13px;color:var(--muted);margin-top:8px}
-.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.tile{background:#0f131b;border-radius:10px;padding:10px 12px;border-left:3px solid var(--line)}
-.tile strong{display:block;font-size:22px;font-variant-numeric:tabular-nums}
-.tile span{font-size:13px;color:var(--muted)}
-.t-ronco{border-left-color:var(--ronco)} .t-ruido{border-left-color:var(--ruido)}
-.t-mov{border-left-color:var(--mov)} .t-falha{border-left-color:var(--falha)}
-canvas{display:block;width:100%;height:130px}
-.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:8px}
-.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--txt);overscroll-behavior:none;
+  font:16px/1.4 ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  -webkit-user-select:none;user-select:none;-webkit-font-smoothing:antialiased}
+body{position:fixed;inset:0;overflow:hidden}
+body::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(110% 55% at 50% -12%,#232a5c 0%,rgba(35,42,92,.25) 45%,transparent 70%),
+             radial-gradient(60% 30% at 85% 105%,rgba(255,180,84,.07),transparent 70%)}
+p,h1,h2,h3{margin:0}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:2px solid var(--ronco);outline-offset:3px}
+.num{font-variant-numeric:tabular-nums}
+
+/* ---------- telas ---------- */
+.tela{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+  padding:calc(var(--topo) + 18px) 20px calc(var(--baixo) + 108px);
+  opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .22s,transform .22s,visibility 0s .22s}
+.tela.on{opacity:1;visibility:visible;transform:none;transition:opacity .22s,transform .22s}
+.tela>*{max-width:460px;margin-left:auto;margin-right:auto}
+.titulo{font-size:32px;font-weight:800;letter-spacing:-.02em;margin-bottom:18px}
+.sub{font-size:12px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--mudo);margin:26px 0 10px}
+
+/* ---------- aba Dormir ---------- */
+#tDormir{display:flex;flex-direction:column}
+.cab{display:flex;justify-content:space-between;align-items:center;width:100%}
+.cab .data{font-size:15px;color:var(--mudo);font-weight:600}
+.estado{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:700;color:var(--mudo)}
+.estado i{width:8px;height:8px;border-radius:50%;background:var(--apag)}
+.gravando .estado{color:var(--ronco)}
+.gravando .estado i{background:var(--ronco);animation:pisca 1.6s ease-in-out infinite}
+@keyframes pisca{50%{opacity:.25}}
+
+.mostrador{position:relative;width:min(100%,46vh,380px);aspect-ratio:1;margin:10px auto 0;flex:none}
+.mostrador svg{display:block;width:100%;height:100%;overflow:visible}
+.miolo{position:absolute;inset:27%;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.miolo::before{content:"";position:absolute;inset:6%;border-radius:50%;z-index:-1;
+  background:radial-gradient(circle,rgba(255,180,84,.34),rgba(255,180,84,0) 68%);
+  opacity:calc(.12 + var(--nv,0) * .88);transform:scale(calc(.8 + var(--nv,0) * .5));transition:opacity .18s,transform .18s}
+.miolo .grande{font-size:clamp(34px,11.5vw,50px);font-weight:800;letter-spacing:-.03em;line-height:1}
+.miolo .grande small{font-size:.42em;font-weight:700;color:var(--mudo);letter-spacing:0}
+.miolo .leg{font-size:13px;color:var(--mudo);font-weight:600;margin-top:6px}
+
+.trio{display:flex;width:100%;margin-top:14px}
+.trio div{flex:1;text-align:center;padding:2px 4px;border-left:1px solid var(--fio)}
+.trio div:first-child{border-left:0}
+.trio b{display:block;font-size:22px;font-weight:800;letter-spacing:-.01em}
+.trio span{font-size:12px;color:var(--mudo);font-weight:600}
+.trio .c-ronco b{color:var(--ronco)} .trio .c-mov b{color:var(--mov)} .trio .c-ruido b{color:var(--ruido)}
+
+.aviso{display:none;width:100%;margin-top:12px;padding:10px 14px;border-radius:14px;font-size:14px;font-weight:600;
+  background:rgba(255,107,94,.12);color:#ffb0a8;text-align:left}
+.aviso.on{display:block}
+
+.acoes{width:100%;margin-top:auto;padding-top:18px;display:flex;gap:10px}
+.btn{flex:1;height:58px;border-radius:29px;font-weight:800;font-size:17px;display:flex;align-items:center;justify-content:center;gap:8px;
+  background:var(--sup2);transition:transform .12s,filter .12s}
+.btn:active{transform:scale(.97);filter:brightness(1.15)}
+.btn.sol{background:linear-gradient(180deg,#ffc56e,#f59f3a);color:#241503;box-shadow:0 10px 30px -8px rgba(255,170,70,.55)}
+.btn.fim{flex:.62;background:rgba(255,107,94,.14);color:var(--falha)}
+.btn.fino{height:48px;font-size:15px;font-weight:700}
+.btn.perigo{color:var(--falha)}
+.btn[hidden]{display:none}
+
+.dicas{width:100%;display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:14px}
+.dicas span{font-size:12px;font-weight:600;color:var(--mudo);padding:5px 11px;border-radius:99px;background:rgba(255,255,255,.05)}
+.gravando .dicas{display:none}
+
+.ultima{width:100%;margin-top:14px;padding:13px 16px;border-radius:18px;background:var(--sup);display:flex;align-items:center;gap:12px;text-align:left}
+.ultima[hidden]{display:none}
+.ultima .g{flex:1;min-width:0}
+.ultima small{display:block;font-size:12px;color:var(--mudo);font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.ultima b{font-size:15px;font-weight:700}
+.seta{color:var(--apag);font-size:22px;line-height:1}
+.gravando .ultima{display:none}
+
+/* ---------- aba Noites ---------- */
+.noite{width:100%;display:flex;align-items:center;gap:14px;padding:14px 0;border-top:1px solid var(--fio);text-align:left}
+.noite:first-of-type{border-top:0}
+.noite .dia{width:46px;text-align:center;flex:none}
+.noite .dia b{display:block;font-size:24px;font-weight:800;line-height:1}
+.noite .dia span{font-size:11px;font-weight:700;color:var(--mudo);text-transform:uppercase;letter-spacing:.06em}
+.noite .g{flex:1;min-width:0}
+.noite .g b{font-size:16px;font-weight:700}
+.noite .g small{color:var(--mudo);font-size:13px;font-weight:600;margin-left:6px}
+.noite svg{display:block;width:100%;height:14px;margin-top:7px;border-radius:4px;background:rgba(255,255,255,.04)}
+.noite .r{font-size:14px;font-weight:800;color:var(--ronco);white-space:nowrap}
+.vazio{color:var(--mudo);font-size:15px;line-height:1.5;padding:30px 10px;text-align:center}
+.vazio b{display:block;color:var(--txt);font-size:18px;margin-bottom:6px}
+
+/* ---------- detalhe da noite ---------- */
+#tDetalhe{z-index:5;background:var(--bg);transform:translateX(26px);padding-bottom:calc(var(--baixo) + 30px)}
+#tDetalhe.on{transform:none}
+.volta{display:inline-flex;align-items:center;gap:4px;font-size:16px;font-weight:700;color:var(--ronco);padding:6px 10px 6px 0;margin:-6px auto 6px}
+.blocos{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.bloco{background:var(--sup);border-radius:18px;padding:13px 15px}
+.bloco b{display:block;font-size:24px;font-weight:800;letter-spacing:-.01em}
+.bloco span{font-size:13px;color:var(--mudo);font-weight:600}
+.bloco.c-ronco b{color:var(--ronco)} .bloco.c-ruido b{color:var(--ruido)} .bloco.c-mov b{color:var(--mov)} .bloco.c-falha b{color:var(--falha)}
+canvas{display:block;width:100%;height:120px}
+.cartao{background:var(--sup);border-radius:18px;padding:14px}
+.filtros{display:flex;gap:8px;margin-bottom:6px}
+.filtros button{font-size:13px;font-weight:700;padding:7px 13px;border-radius:99px;background:var(--sup);color:var(--mudo)}
+.filtros button.on{background:var(--txt);color:var(--bg)}
 ul{list-style:none;margin:0;padding:0}
-li{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:14px;font-variant-numeric:tabular-nums}
+li{display:flex;align-items:center;gap:11px;padding:10px 0;border-top:1px solid var(--fio);font-size:15px}
 li:first-child{border-top:0}
-li .k{width:9px;height:9px;border-radius:2px;flex:none}
+li .k{width:8px;height:8px;border-radius:50%;flex:none}
 li .g{flex:1;min-width:0}
-li small{color:var(--muted)}
-.empty{font-size:14px;color:var(--muted)}
-#noite{position:fixed;inset:0;background:#000;z-index:9;display:none;align-items:center;justify-content:center;text-align:center}
-#noite p{color:#3a3a3a;font-size:14px;transition:opacity 1s}
-#erro{color:var(--falha);font-size:14px;margin-top:10px;display:none}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+li small{color:var(--mudo);font-weight:600}
+.tocar{width:36px;height:36px;border-radius:50%;background:var(--sup2);display:flex;align-items:center;justify-content:center;flex:none}
+.tocar svg{width:14px;height:14px;fill:var(--txt)}
+.tocar.on{background:var(--ronco)} .tocar.on svg{fill:#241503}
+.nota{font-size:13px;color:var(--mudo);line-height:1.5;margin-top:10px}
+.par{display:flex;gap:10px;margin-top:22px}
+
+/* ---------- aba Ajustes ---------- */
+.linha{display:flex;justify-content:space-between;align-items:baseline;font-weight:700}
+.linha span{color:var(--ronco)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:30px;background:none;margin:8px 0 0}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--sup2)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:var(--ronco);margin-top:-10px;box-shadow:0 2px 10px rgba(0,0,0,.5)}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--sup2)}
+input[type=range]::-moz-range-thumb{width:26px;height:26px;border:0;border-radius:50%;background:var(--ronco)}
+.medidor{position:relative;height:12px;border-radius:6px;background:var(--bg);overflow:hidden;margin-top:14px}
+.medidor i{position:absolute;inset:0 auto 0 0;width:0;background:var(--ruido);border-radius:6px}
+.medidor b{position:absolute;top:0;bottom:0;width:2px;background:var(--mudo)}
+.medidor b.lim{background:var(--ronco)}
+.medidor b{display:none} .gravando .medidor b{display:block}
+ol{margin:0;padding:0 0 0 20px;color:var(--mudo);font-size:14px;line-height:1.6}
+ol b{color:var(--txt)}
+
+/* ---------- barra de abas ---------- */
+nav{position:absolute;left:50%;bottom:calc(var(--baixo) + 14px);transform:translateX(-50%);z-index:4;display:flex;gap:4px;padding:6px;border-radius:99px;
+  background:rgba(24,27,39,.78);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);
+  box-shadow:0 12px 40px rgba(0,0,0,.55),inset 0 0 0 1px var(--fio)}
+nav button{display:flex;align-items:center;gap:7px;height:46px;padding:0 16px;border-radius:99px;color:var(--mudo);font-size:14px;font-weight:700;transition:background .2s,color .2s}
+nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav button span{display:none}
+nav button.on{background:rgba(255,255,255,.1);color:var(--txt)}
+nav button.on span{display:inline}
+
+/* ---------- tela apagada ---------- */
+#apagada{position:fixed;inset:0;z-index:20;background:#000;display:none}
+#apagada.on{display:block}
+#apagada div{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);text-align:center;transition:left 2s,top 2s}
+#apagada b{display:block;font-size:54px;font-weight:700;color:#262626;letter-spacing:-.02em}
+#apagada p{font-size:13px;color:#3a3a3a;margin-top:10px;transition:opacity 1.2s}
+
+#toast{position:fixed;left:50%;bottom:calc(var(--baixo) + 92px);transform:translate(-50%,20px);z-index:30;max-width:86%;padding:11px 16px;border-radius:14px;
+  background:#2a2e40;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
 
-<div class="top">
-  <h1>Monitor de sono</h1>
-  <span class="pill" id="estado">parado</span>
-</div>
-
-<section>
-  <div class="row">
-    <button class="main" id="btnIniciar">Iniciar gravação</button>
-    <button id="btnNoite" disabled>Modo noite (tela preta)</button>
+<!-- ============ DORMIR ============ -->
+<main class="tela on" id="tDormir">
+  <div class="cab">
+    <span class="data" id="hoje"></span>
+    <span class="estado"><i></i><span id="estado">pronto</span></span>
   </div>
-  <p id="erro"></p>
-  <label for="sens">Sensibilidade: registrar sons <span id="sensVal">10</span> dB acima do ruído de fundo
-    <input type="range" id="sens" min="5" max="20" step="1" value="10">
-  </label>
-  <label>Nível do microfone
-    <div class="meter"><i id="mNivel"></i><b id="mFundo"></b><b class="thr" id="mLimiar"></b></div>
-  </label>
-  <p class="note">Traço cinza: ruído de fundo. Traço amarelo: limiar. Deixe o celular na tomada, sobre o colchão, e não saia desta página.</p>
-</section>
 
-<section>
-  <h2 id="tituloResumo">Resumo</h2>
-  <div class="tiles">
-    <div class="tile t-ronco"><strong id="sRonco">0 s</strong><span id="sRoncoN">ronco provável</span></div>
-    <div class="tile t-ruido"><strong id="sRuido">0</strong><span>outros barulhos</span></div>
-    <div class="tile t-mov"><strong id="sMov">0</strong><span id="sMovL">movimentos</span></div>
-    <div class="tile t-falha"><strong id="sFalha">0</strong><span id="sFalhaL">interrupções</span></div>
+  <div class="mostrador">
+    <svg id="dial" viewBox="0 0 340 340" role="img" aria-label="Mostrador da noite"></svg>
+    <div class="miolo" id="miolo">
+      <span class="grande num" id="relogio">--:--</span>
+      <span class="leg" id="relogioLeg">agora</span>
+    </div>
   </div>
-  <p class="note" id="sDur"></p>
-</section>
 
-<section>
-  <h2>Linha do tempo</h2>
-  <canvas id="linha"></canvas>
-  <div class="legend">
-    <span><i style="background:var(--ronco)"></i>ronco provável</span>
-    <span><i style="background:var(--ruido)"></i>outro barulho</span>
-    <span><i style="background:var(--mov)"></i>movimento</span>
-    <span><i style="background:var(--falha)"></i>interrupção</span>
+  <div class="trio" id="trio">
+    <div class="c-ronco"><b class="num" id="vRonco">–</b><span>ronco</span></div>
+    <div class="c-ruido"><b class="num" id="vRuido">–</b><span>barulhos</span></div>
+    <div class="c-mov"><b class="num" id="vMov">–</b><span>movimentos</span></div>
   </div>
-</section>
+  <p class="aviso" id="aviso" role="alert"></p>
 
-<section>
-  <h2>Interrupções na captura</h2>
-  <p class="note" style="margin:0 0 6px">Teste da tela bloqueada: inicie, bloqueie o iPhone por 1 minuto e volte. Se a captura parou, o intervalo aparece aqui.</p>
-  <ul id="listaFalhas"></ul>
-</section>
+  <div class="dicas"><span>Celular na tomada</span><span>Sobre o colchão</span><span>Fique nesta tela</span></div>
+  <button class="ultima" id="ultima" hidden>
+    <span class="g"><small>Última noite</small><b id="ultimaTxt"></b></span><span class="seta">›</span>
+  </button>
 
-<section>
-  <h2>Eventos de som</h2>
+  <div class="acoes">
+    <button class="btn sol" id="btnIniciar">Começar a noite</button>
+    <button class="btn sol" id="btnApagar" hidden>Apagar a tela</button>
+    <button class="btn fim" id="btnParar" hidden>Encerrar</button>
+  </div>
+</main>
+
+<!-- ============ NOITES ============ -->
+<main class="tela" id="tNoites">
+  <h1 class="titulo">Noites</h1>
+  <div id="listaNoites"></div>
+</main>
+
+<!-- ============ DETALHE ============ -->
+<main class="tela" id="tDetalhe">
+  <button class="volta" id="btnVolta">‹ Noites</button>
+  <h1 class="titulo" id="dTitulo" style="margin-bottom:2px"></h1>
+  <p class="nota num" id="dSub" style="margin:0"></p>
+
+  <div class="mostrador" style="width:min(100%,340px);margin-top:14px">
+    <svg id="dDial" viewBox="0 0 340 340" role="img" aria-label="Mostrador desta noite"></svg>
+    <div class="miolo">
+      <span class="grande num" id="dDur"></span>
+      <span class="leg">de gravação</span>
+    </div>
+  </div>
+
+  <div class="blocos">
+    <div class="bloco c-ronco"><b class="num" id="dRonco"></b><span id="dRoncoL">ronco provável</span></div>
+    <div class="bloco c-ruido"><b class="num" id="dRuido"></b><span>outros barulhos</span></div>
+    <div class="bloco c-mov"><b class="num" id="dMov"></b><span id="dMovL">movimentos</span></div>
+    <div class="bloco c-falha"><b class="num" id="dFalha"></b><span id="dFalhaL">interrupções</span></div>
+  </div>
+
+  <h2 class="sub">Linha do tempo</h2>
+  <div class="cartao"><canvas id="linha"></canvas></div>
+
+  <h2 class="sub">Sons da noite</h2>
+  <div class="filtros" id="filtros">
+    <button data-f="ronco" class="on">Roncos</button><button data-f="audio">Com áudio</button><button data-f="todos">Todos</button>
+  </div>
   <ul id="listaEventos"></ul>
-  <p class="note">A classificação de ronco é uma estimativa (som grave, curto e repetido no ritmo da respiração). Ouça os clipes para confirmar. Os clipes ficam salvos no Safari até a próxima gravação.</p>
-</section>
+  <button class="btn fino" id="btnMais" hidden style="width:100%;margin-top:8px">Mostrar mais</button>
+  <p class="nota">Ronco é uma estimativa: som grave, curto e repetido no ritmo da respiração. Ouça os clipes para confirmar.</p>
 
-<section>
-  <div class="row">
-    <button id="btnExportar">Exportar dados (JSON)</button>
-    <button id="btnLimpar">Apagar registro</button>
+  <div id="secFalhas">
+    <h2 class="sub">Interrupções na captura</h2>
+    <ul id="listaFalhas"></ul>
   </div>
-</section>
 
-<div id="noite"><p id="noiteTxt">Gravando.<br>Toque duas vezes para voltar.</p></div>
+  <div class="par">
+    <button class="btn fino" id="btnExportar">Exportar</button>
+    <button class="btn fino perigo" id="btnExcluir">Apagar noite</button>
+  </div>
+</main>
+
+<!-- ============ AJUSTES ============ -->
+<main class="tela" id="tAjustes">
+  <h1 class="titulo">Ajustes</h1>
+  <div class="cartao">
+    <label class="linha" for="sens">Sensibilidade <span class="num" id="sensVal">+10 dB</span></label>
+    <input type="range" id="sens" min="5" max="20" step="1" value="10">
+    <div class="medidor" aria-hidden="true"><i id="mNivel"></i><b id="mFundo"></b><b class="lim" id="mLimiar"></b></div>
+    <p class="nota" id="mNota">Registra sons que passam desse tanto acima do ruído do quarto. O medidor funciona durante a gravação.</p>
+  </div>
+
+  <h2 class="sub">Como usar</h2>
+  <div class="cartao">
+    <ol>
+      <li style="display:list-item;border:0;padding:0"><b>Ligue na tomada</b> e deixe o celular sobre o colchão, perto do travesseiro.</li>
+      <li style="display:list-item;border:0;padding:0">Toque em <b>Começar a noite</b> e depois em <b>Apagar a tela</b>.</li>
+      <li style="display:list-item;border:0;padding:0"><b>Não bloqueie o celular</b> nem troque de app: o iPhone corta o microfone. Se cortar, o intervalo aparece como interrupção.</li>
+      <li style="display:list-item;border:0;padding:0">De manhã, toque duas vezes na tela e em <b>Encerrar</b>.</li>
+    </ol>
+  </div>
+
+  <h2 class="sub">Dados</h2>
+  <div class="cartao">
+    <p class="nota" id="armazenado" style="margin:0 0 12px"></p>
+    <button class="btn fino perigo" id="btnTudo" style="width:100%;background:var(--sup2)">Apagar todas as noites</button>
+  </div>
+  <p class="nota" style="text-align:center;margin-top:22px">Tudo fica só neste aparelho. Nada é enviado.</p>
+</main>
+
+<nav id="abas" aria-label="Seções">
+  <button data-t="tDormir" class="on" aria-label="Dormir"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg><span>Dormir</span></button>
+  <button data-t="tNoites" aria-label="Noites"><svg viewBox="0 0 24 24"><path d="M5 19v-7M12 19V5M19 19v-4"/></svg><span>Noites</span></button>
+  <button data-t="tAjustes" aria-label="Ajustes"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/></svg><span>Ajustes</span></button>
+</nav>
+
+<div id="apagada"><div id="apagadaBloco"><b class="num" id="apagadaHora"></b><p id="apagadaTxt">Gravando. Toque duas vezes para voltar.</p></div></div>
+<div id="toast" role="status"></div>
 
 <script>
 const $ = id => document.getElementById(id);
-const KEY = 'monitorSono.v1';
-const MAX_CLIPES = 40;
+const K_ATUAL = 'monitorSono.atual', K_V1 = 'monitorSono.v1', K_SENS = 'monitorSono.sens', K_RESERVA = 'monitorSono.noites';
+const MAX_CLIPES = 40, MAX_NOITES = 30;
 
-let S = null;                       // sessão: {start,end,events,moves,gaps}
+let noites = [];                    // noites guardadas, a mais recente primeiro
+let S = null;                       // noite em gravação: {start,end,events,moves,gaps,nivel,movimento}
 let ativo = false;
-let ctx, stream, analyser, tbuf, fbuf, loop, beat, pintor, wake = null;
+let ctx, stream, analyser, tbuf, fbuf, loop, beat, wake = null;
 let fundo = -60, calib = [], acima = 0, abaixo = 0, ev = null, rec = null;
-let ultimoBeat = 0, mudoDesde = 0, ultimoCand = null;
-const clipes = new Map();           // início do evento -> URL do áudio
-let tocando = null;
+let ultimoBeat = 0, mudoDesde = 0, ultimoCand = null, batidas = 0;
+let minIdx = -1, minSoma = 0, minN = 0, nClipes = 0;
 
 /* ---------- utilidades ---------- */
-const hora = t => new Date(t).toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit', second:'2-digit'});
-const horaCurta = t => new Date(t).toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'});
+const hm = t => new Date(t).toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'});
+const hms = t => new Date(t).toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit', second:'2-digit'});
 function dur(ms){
   const s = Math.round(ms / 1000);
   if (s < 60) return s + ' s';
   const m = Math.floor(s / 60);
-  if (m < 60) return m + ' min ' + (s % 60) + ' s';
-  return Math.floor(m / 60) + ' h ' + (m % 60) + ' min';
+  if (m < 60) return m + ' min';
+  return Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0');
 }
-function salvar(){
-  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+function resumo(n){
+  const roncos = n.events.filter(e => e.kind === 'ronco');
+  return {
+    nRonco: roncos.length, tRonco: roncos.reduce((s, e) => s + e.dur, 0),
+    nRuido: n.events.length - roncos.length,
+    nMov: n.moves.length + (n === S && mov ? 1 : 0),
+    nFalha: n.gaps.length, tFalha: n.gaps.reduce((s, g) => s + (g.to - g.from), 0),
+    fim: n.end || Date.now()
+  };
 }
-function carregar(){
-  try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && v.start) return v; } catch (e) {}
-  return null;
+let toastT;
+function toast(msg){
+  $('toast').textContent = msg; $('toast').classList.add('on');
+  clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.remove('on'), 3200);
 }
-/* ---------- clipes guardados no aparelho (IndexedDB) ---------- */
+function aviso(msg){ $('aviso').textContent = msg; $('aviso').classList.toggle('on', !!msg); }
+
+/* ---------- banco no aparelho (IndexedDB) ---------- */
 let banco = null;
 function abrirBanco(){
   return new Promise(ok => {
     try {
-      const r = indexedDB.open('monitorSono', 1);
-      r.onupgradeneeded = () => r.result.createObjectStore('clipes');
+      const r = indexedDB.open('monitorSono', 2);
+      r.onupgradeneeded = () => {
+        const d = r.result;
+        if (!d.objectStoreNames.contains('clipes')) d.createObjectStore('clipes');
+        if (!d.objectStoreNames.contains('noites')) d.createObjectStore('noites');
+      };
       r.onsuccess = () => { banco = r.result; ok(true); };
       r.onerror = () => ok(false);
     } catch (e) { ok(false); }
   });
 }
-function noBanco(fn){
-  if (!banco) return;
-  try { fn(banco.transaction('clipes', 'readwrite').objectStore('clipes')); } catch (e) {}
+function noBanco(loja, modo, fn){
+  return new Promise(ok => {
+    if (!banco) return ok(null);
+    try {
+      const t = banco.transaction(loja, modo), q = fn(t.objectStore(loja));
+      t.oncomplete = () => ok(q ? q.result : null);
+      t.onerror = t.onabort = () => ok(null);
+    } catch (e) { ok(null); }
+  });
 }
-function lerClipes(){
-  if (!banco) return;
-  try {
-    const cur = banco.transaction('clipes').objectStore('clipes').openCursor();
-    cur.onsuccess = () => {
-      const c = cur.result;
-      if (!c) { desenhar(); return; }
-      if (!clipes.has(c.key)) clipes.set(c.key, URL.createObjectURL(new Blob([c.value.buf], {type: c.value.type})));
-      c.continue();
-    };
-  } catch (e) {}
+const faixaDe = n => IDBKeyRange.bound(n.start - 1000, (n.end || Date.now()) + 1000);
+function guardarNoite(n){
+  if (banco) return noBanco('noites', 'readwrite', s => s.put(n, n.start));
+  try { localStorage.setItem(K_RESERVA, JSON.stringify(noites.slice(0, 3))); } catch (e) {}
 }
-function erro(msg){ $('erro').textContent = msg; $('erro').style.display = msg ? 'block' : 'none'; }
+function removerNoite(n){
+  noites = noites.filter(x => x !== n);
+  if (banco) {
+    noBanco('noites', 'readwrite', s => s.delete(n.start));
+    noBanco('clipes', 'readwrite', s => s.delete(faixaDe(n)));
+  } else guardarNoite();
+}
+function salvarAtual(){
+  try { localStorage.setItem(K_ATUAL, JSON.stringify(S)); } catch (e) {}
+}
+
+/* ---------- mostrador da noite (relógio de 12 h) ---------- */
+const C = 170;
+const ang = t => { const d = new Date(t); return ((d.getHours() % 12) * 60 + d.getMinutes() + d.getSeconds() / 60) / 2; };
+function pt(r, a){ const k = (a - 90) * Math.PI / 180; return (C + r * Math.cos(k)).toFixed(1) + ' ' + (C + r * Math.sin(k)).toFixed(1); }
+function arco(r, a0, a1){
+  if (a1 - a0 >= 359.9) return 'M' + pt(r, 0) + 'A' + r + ' ' + r + ' 0 1 1 ' + pt(r, 180) + 'A' + r + ' ' + r + ' 0 1 1 ' + pt(r, 0);
+  return 'M' + pt(r, a0) + 'A' + r + ' ' + r + ' 0 ' + (a1 - a0 > 180 ? 1 : 0) + ' 1 ' + pt(r, a1);
+}
+let faceFixa = '';
+function face(){
+  if (faceFixa) return faceFixa;
+  let h = '<circle cx="170" cy="170" r="126" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="1.5"/>';
+  for (let i = 0; i < 60; i++) {
+    const a = i * 6, forte = i % 5 === 0;
+    h += '<path d="M' + pt(forte ? 111 : 115, a) + 'L' + pt(118, a) + '" stroke="rgba(255,255,255,' + (forte ? .3 : .1) + ')" stroke-width="' + (forte ? 1.6 : 1) + '" stroke-linecap="round"/>';
+  }
+  for (const [n, a] of [[12, 0], [3, 90], [6, 180], [9, 270]]) {
+    const p = pt(97, a).split(' ');
+    h += '<text x="' + p[0] + '" y="' + p[1] + '" fill="#565b70" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central">' + n + '</text>';
+  }
+  return faceFixa = h;
+}
+function desenharDial(svg, n, aoVivo){
+  let h = face();
+  if (n) {
+    const fim = n.end || Date.now(), a0 = ang(n.start), a1 = a0 + Math.min(360, (fim - n.start) / 120000);
+    h += '<path d="' + arco(126, a0, a1) + '" fill="none" stroke="#ffb454" stroke-opacity=".16" stroke-width="10" stroke-linecap="round"/>';
+    h += '<path d="' + arco(126, a0, a1) + '" fill="none" stroke="#ffb454" stroke-width="3" stroke-linecap="round"/>';
+    for (const g of n.gaps) {
+      const b0 = a0 + (g.from - n.start) / 120000, b1 = Math.max(b0 + .8, a0 + (g.to - n.start) / 120000);
+      h += '<path d="' + arco(126, b0, b1) + '" fill="none" stroke="#ff6b5e" stroke-width="5"/>';
+    }
+    // sons: raios para fora, agrupados de 3 em 3 minutos
+    const som = new Map();
+    for (const e of n.events) {
+      const k = Math.floor(ang(e.t) / 1.5), v = som.get(k) || {o: 0, r: false};
+      if (e.over > v.o) v.o = e.over;
+      if (e.kind === 'ronco') v.r = true;
+      som.set(k, v);
+    }
+    for (const [k, v] of som) {
+      const a = k * 1.5 + .75, len = 5 + Math.min(1, v.o / 30) * 22;
+      h += '<path d="M' + pt(136, a) + 'L' + pt(136 + len, a) + '" stroke="' + (v.r ? '#ffb454' : '#8fa6d8') + '" stroke-opacity="' + (v.r ? 1 : .75) + '" stroke-width="2.4" stroke-linecap="round"/>';
+    }
+    // movimentos: pontos por dentro
+    const mv = new Set();
+    for (const m of n.moves.concat(n === S && mov ? [mov] : [])) mv.add(Math.floor(ang(m.t) / 3));
+    for (const k of mv) { const p = pt(105, k * 3 + 1.5).split(' '); h += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="2.6" fill="#63d6b8"/>'; }
+    if (aoVivo) { const p = pt(126, a1).split(' '); h += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="6" fill="#ffb454" stroke="#07080d" stroke-width="3"/>'; }
+  } else {
+    const p = pt(126, ang(Date.now())).split(' ');
+    h += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="5" fill="#f3eee4" stroke="#07080d" stroke-width="3"/>';
+  }
+  svg.innerHTML = h;
+}
 
 /* ---------- início e fim ---------- */
 async function iniciar(){
-  erro('');
+  aviso('');
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
-    erro('O microfone não está disponível aqui. Abra esta página no Safari por um endereço https.');
+    aviso('O microfone não está disponível aqui. Abra o app no Safari por um endereço https.');
     return;
   }
   // Criados dentro do toque, como o iOS exige.
@@ -197,7 +448,7 @@ async function iniciar(){
   try {
     stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation:false, noiseSuppression:false, autoGainControl:false}});
   } catch (e) {
-    erro('Não foi possível usar o microfone. Permita o acesso nos ajustes do Safari e tente de novo.');
+    aviso('Não foi possível usar o microfone. Permita o acesso nos ajustes do Safari e tente de novo.');
     ctx.close(); return;
   }
   const temMov = await pMov;
@@ -211,80 +462,97 @@ async function iniciar(){
   fbuf = new Float32Array(analyser.frequencyBinCount);
   if (ctx.state !== 'running') { try { await ctx.resume(); } catch (e) {} }
 
-  for (const u of clipes.values()) URL.revokeObjectURL(u);
-  clipes.clear();
-  noBanco(s => s.clear());
-  S = {start: Date.now(), end: null, events: [], moves: [], gaps: [], movimento: temMov};
+  S = {start: Date.now(), end: null, events: [], moves: [], gaps: [], nivel: [], movimento: temMov};
   calib = []; acima = abaixo = 0; ev = null; ultimoCand = null; mudoDesde = 0;
+  minIdx = -1; minSoma = minN = 0; nClipes = 0; batidas = 0; mov = null; picos = [];
   ultimoBeat = Date.now(); ativo = true;
 
-  const faixa = stream.getAudioTracks()[0];
-  faixa.onended = () => { if (ativo) falha(Date.now(), Date.now(), 'o sistema encerrou o microfone'); };
+  stream.getAudioTracks()[0].onended = () => { if (ativo) falha(Date.now(), Date.now(), 'o sistema encerrou o microfone'); };
 
   loop = setInterval(amostra, 100);
   beat = setInterval(batimento, 1000);
-  pintor = setInterval(desenhar, 2000);
   if (temMov) window.addEventListener('devicemotion', movimento);
   pedirWake();
+  salvarAtual();
   interfaceAtiva(true);
-  desenhar();
+  pintarDormir();
 }
 
 function parar(){
   if (!ativo) return;
   ativo = false;
-  clearInterval(loop); clearInterval(beat); clearInterval(pintor);
+  clearInterval(loop); clearInterval(beat);
   window.removeEventListener('devicemotion', movimento);
-  if (ev) fecharEvento(Date.now());
+  const agora = Date.now();
+  if (ev) fecharEvento(agora);
   pararClipe();
-  if (mudoDesde) { falha(mudoDesde, Date.now(), 'microfone sem sinal'); mudoDesde = 0; }
-  if (mov) { S.moves.push(mov); mov = null; }
+  if (mudoDesde) { S.gaps.push({from: mudoDesde, to: agora, why: 'microfone sem sinal'}); mudoDesde = 0; }
+  if (mov) { fecharMov(); }
+  fecharMinuto();
   stream.getTracks().forEach(t => t.stop());
   ctx.close();
   if (wake) { wake.release().catch(() => {}); wake = null; }
-  S.end = Date.now();
-  salvar();
-  $('noite').style.display = 'none';
+  S.end = agora;
+  const n = S; S = null;
+  arquivar(n);
+  try { localStorage.removeItem(K_ATUAL); } catch (e) {}
+  $('apagada').classList.remove('on');
   interfaceAtiva(false);
-  desenhar();
+  pintarDormir(); pintarNoites();
+  abrirDetalhe(n);
+}
+
+function arquivar(n){
+  noites.unshift(n);
+  noites.sort((a, b) => b.start - a.start);
+  guardarNoite(n);
+  while (noites.length > MAX_NOITES) removerNoite(noites[noites.length - 1]);
 }
 
 function interfaceAtiva(on){
-  const b = $('btnIniciar');
-  b.textContent = on ? 'Parar gravação' : 'Iniciar gravação';
-  b.classList.toggle('stop', on);
-  $('btnNoite').disabled = !on;
-  $('estado').textContent = on ? 'gravando' : 'parado';
-  $('estado').classList.toggle('on', on);
+  document.body.classList.toggle('gravando', on);
+  $('btnIniciar').hidden = on; $('btnApagar').hidden = !on; $('btnParar').hidden = !on;
+  $('estado').textContent = on ? 'gravando' : 'pronto';
+  $('mNota').textContent = on ? 'Traço cinza: ruído do quarto. Traço amarelo: a partir daqui o som é registrado.'
+    : 'Registra sons que passam desse tanto acima do ruído do quarto. O medidor funciona durante a gravação.';
+  if (!on) { $('miolo').style.setProperty('--nv', 0); $('mNivel').style.width = 0; }
 }
 
 /* ---------- tela ligada ---------- */
 async function pedirWake(){
-  if (!('wakeLock' in navigator)) { erro('Este navegador não mantém a tela ligada sozinho. Desative o bloqueio automático nos Ajustes do iPhone.'); return; }
+  if (!('wakeLock' in navigator)) { aviso('Este navegador não mantém a tela ligada sozinho. Desative o bloqueio automático nos Ajustes do iPhone.'); return; }
   try { wake = await navigator.wakeLock.request('screen'); } catch (e) {}
 }
 document.addEventListener('visibilitychange', () => {
-  if (ativo && document.visibilityState === 'visible') { pedirWake(); batimento(); desenhar(); }
+  if (document.visibilityState !== 'visible') { if (ativo) salvarAtual(); return; }
+  if (ativo) { pedirWake(); batimento(); }
+  pintarDormir();
 });
 
 /* ---------- vigia de interrupções ---------- */
 function falha(de, ate, motivo){
   S.gaps.push({from: de, to: ate, why: motivo});
-  salvar();
+  salvarAtual();
 }
 function batimento(){
   const agora = Date.now();
   if (agora - ultimoBeat > 3500) {
-    falha(ultimoBeat, agora, 'página suspensa (tela bloqueada ou Safari em segundo plano)');
+    falha(ultimoBeat, agora, 'app suspenso (tela bloqueada ou em segundo plano)');
     if (ev) { ev = null; pararClipe(); }
     acima = abaixo = 0;
   }
   ultimoBeat = agora;
   if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
-  if (agora % 30000 < 1000) salvar();
+  if (++batidas % 30 === 0) salvarAtual();
+  if ($('apagada').classList.contains('on')) { if (batidas % 20 === 0) pintarApagada(); }
+  else if (document.visibilityState === 'visible') pintarDormir(batidas % 3 !== 0);
 }
 
 /* ---------- análise do som ---------- */
+function fecharMinuto(){
+  if (minIdx >= 0 && minN) S.nivel[minIdx] = Math.round(minSoma / minN);
+  minSoma = minN = 0;
+}
 function amostra(){
   analyser.getFloatTimeDomainData(tbuf);
   let soma = 0;
@@ -301,6 +569,11 @@ function amostra(){
     if (agora - mudoDesde > 3000) falha(mudoDesde, agora, 'microfone sem sinal');
     mudoDesde = 0;
   }
+
+  // Nível médio de cada minuto, para a curva de ruído da noite.
+  const mi = Math.floor((agora - S.start) / 60000);
+  if (mi !== minIdx) { fecharMinuto(); minIdx = mi; }
+  minSoma += db; minN++;
 
   if (calib.length < 30) {            // 3 s para medir o ruído do quarto
     calib.push(db);
@@ -361,11 +634,11 @@ function fecharEvento(fim){
 
 /* ---------- clipes de áudio ---------- */
 function iniciarClipe(e){
-  if (!window.MediaRecorder || rec) return;
+  if (!window.MediaRecorder || rec || !banco) return;
   try {
-    const r = new MediaRecorder(stream), partes = [];
+    const r = new MediaRecorder(stream), partes = [], n = S;
     r.ondataavailable = d => { if (d.data && d.data.size) partes.push(d.data); };
-    r.onstop = () => guardarClipe(e, new Blob(partes, {type: r.mimeType}));
+    r.onstop = () => guardarClipe(n, e, new Blob(partes, {type: r.mimeType}));
     r.start();
     rec = {r, timer: setTimeout(pararClipe, 20000)};
   } catch (err) {}
@@ -376,20 +649,17 @@ function pararClipe(){
   try { rec.r.stop(); } catch (err) {}
   rec = null;
 }
-function guardarClipe(e, blob){
-  if (!blob.size) return;
-  clipes.set(e.t, URL.createObjectURL(blob));
-  blob.arrayBuffer().then(buf => noBanco(s => s.put({buf, type: blob.type}, e.t))).catch(() => {});
-  if (clipes.size > MAX_CLIPES) {      // mantém os mais altos
+function guardarClipe(n, e, blob){
+  if (!blob.size || !n.events.includes(e)) return;
+  blob.arrayBuffer().then(buf => noBanco('clipes', 'readwrite', s => s.put({buf, type: blob.type}, e.t))).catch(() => {});
+  e.clip = 1; nClipes++;
+  if (D === n) { urls.set(e.t, URL.createObjectURL(blob)); pintarEventos(); }
+  if (nClipes > MAX_CLIPES) {          // mantém os mais altos
     let pior = null;
-    for (const x of S.events) if (clipes.has(x.t) && (!pior || x.over < pior.over)) pior = x;
-    if (pior) { URL.revokeObjectURL(clipes.get(pior.t)); clipes.delete(pior.t); noBanco(s => s.delete(pior.t)); }
+    for (const x of n.events) if (x.clip && (!pior || x.over < pior.over)) pior = x;
+    if (pior) { delete pior.clip; nClipes--; noBanco('clipes', 'readwrite', s => s.delete(pior.t)); }
   }
-}
-function tocar(t){
-  if (tocando) { tocando.pause(); tocando = null; }
-  const u = clipes.get(t); if (!u) return;
-  tocando = new Audio(u); tocando.play().catch(() => {});
+  if (n.end) guardarNoite(n);          // o último clipe pode chegar depois de encerrar
 }
 
 /* ---------- movimento (acelerômetro) ---------- */
@@ -400,6 +670,7 @@ function pedirMovimento(){
     return DeviceMotionEvent.requestPermission().then(r => r === 'granted').catch(() => false);
   return Promise.resolve(true);
 }
+function fecharMov(){ mov.peak = Math.round(mov.peak * 100) / 100; S.moves.push(mov); mov = null; }
 function movimento(m){
   const agora = Date.now();
   if (!ativo || agora - S.start < 20000) return;      // tempo para pousar o celular
@@ -415,147 +686,291 @@ function movimento(m){
     picos.push(agora); while (picos.length && agora - picos[0] > 1000) picos.shift();
     if (picos.length >= 3) {
       if (mov && agora - (mov.t + mov.dur) < 15000) { mov.dur = agora - mov.t; mov.peak = Math.max(mov.peak, d); }
-      else { if (mov) S.moves.push(mov); mov = {t: agora, dur: 0, peak: d}; }
+      else { if (mov) fecharMov(); mov = {t: agora, dur: 0, peak: d}; }
     }
   }
-  if (mov && agora - (mov.t + mov.dur) >= 15000) { mov.peak = Math.round(mov.peak * 100) / 100; S.moves.push(mov); mov = null; }
+  if (mov && agora - (mov.t + mov.dur) >= 15000) fecharMov();
 }
 
-/* ---------- desenho ---------- */
+/* ---------- aba Dormir ---------- */
 function medidor(db){
+  if ($('apagada').classList.contains('on')) return;
   const x = v => Math.max(0, Math.min(100, (v + 90) / 80 * 100));
   $('mNivel').style.width = x(db) + '%';
   $('mFundo').style.left = x(fundo) + '%';
   $('mLimiar').style.left = x(fundo + (+$('sens').value)) + '%';
+  $('miolo').style.setProperty('--nv', Math.max(0, Math.min(1, (db - fundo) / 25)).toFixed(2));
+}
+function pintarDormir(soRelogio){
+  const agora = Date.now();
+  if (ativo) {
+    const s = Math.floor((agora - S.start) / 1000);
+    $('relogio').innerHTML = Math.floor(s / 3600) + ':' + String(Math.floor(s / 60) % 60).padStart(2, '0') + '<small>:' + String(s % 60).padStart(2, '0') + '</small>';
+    $('relogioLeg').textContent = 'desde ' + hm(S.start);
+    if (soRelogio) return;
+    const r = resumo(S);
+    $('vRonco').textContent = dur(r.tRonco);
+    $('vRuido').textContent = r.nRuido;
+    $('vMov').textContent = S.movimento ? r.nMov : '–';
+    if (r.nFalha) aviso(r.nFalha + (r.nFalha > 1 ? ' interrupções' : ' interrupção') + ' na captura (' + dur(r.tFalha) + '). Mantenha o app aberto e a tela desbloqueada.');
+    desenharDial($('dial'), S, true);
+    return;
+  }
+  $('relogio').textContent = hm(agora);
+  $('relogioLeg').textContent = 'agora';
+  $('hoje').textContent = new Date(agora).toLocaleDateString('pt-BR', {weekday: 'long', day: 'numeric', month: 'short'}).replace('.', '').replace('-feira', '');
+  for (const id of ['vRonco', 'vRuido', 'vMov']) $(id).textContent = '–';
+  const u = noites[0];
+  $('ultima').hidden = !u;
+  if (u) { const r = resumo(u); $('ultimaTxt').textContent = dur(r.fim - u.start) + ' · ronco ' + dur(r.tRonco); }
+  desenharDial($('dial'), null, false);
 }
 
-function desenhar(){
-  if (!S) { vazio(); return; }
-  const roncos = S.events.filter(e => e.kind === 'ronco');
-  const tRonco = roncos.reduce((s, e) => s + e.dur, 0);
-  const nMov = S.moves.length + (mov ? 1 : 0);
-  const tFalha = S.gaps.reduce((s, g) => s + (g.to - g.from), 0);
-  const fim = S.end || Date.now();
+/* ---------- aba Noites ---------- */
+function faixaMini(n, fim){
+  const span = Math.max(fim - n.start, 60000);
+  let h = '';
+  for (const g of n.gaps) h += '<rect x="' + ((g.from - n.start) / span * 100).toFixed(2) + '" width="' + Math.max(.6, (g.to - g.from) / span * 100).toFixed(2) + '" height="10" fill="#ff6b5e" opacity=".5"/>';
+  const bins = new Map();
+  for (const e of n.events) { const k = Math.min(99, Math.floor((e.t - n.start) / span * 100)); if (e.kind === 'ronco' || !bins.has(k)) bins.set(k, e.kind); }
+  for (const [k, kind] of bins) h += '<rect x="' + k + '" width=".8" height="10" fill="' + (kind === 'ronco' ? '#ffb454' : '#8fa6d8') + '"/>';
+  return '<svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">' + h + '</svg>';
+}
+function pintarNoites(){
+  const el = $('listaNoites');
+  if (!noites.length) {
+    el.innerHTML = '<p class="vazio"><b>Nenhuma noite ainda</b>Grave a primeira na aba Dormir. As noites ficam guardadas aqui, só neste aparelho.</p>';
+  } else {
+    el.innerHTML = '';
+    for (const n of noites) {
+      const r = resumo(n), d = new Date(n.start), b = document.createElement('button');
+      b.className = 'noite';
+      b.innerHTML = '<span class="dia"><b class="num">' + d.getDate() + '</b><span>' + d.toLocaleDateString('pt-BR', {weekday: 'short'}).replace('.', '') + '</span></span>' +
+        '<span class="g"><b class="num">' + dur(r.fim - n.start) + '</b><small class="num">' + hm(n.start) + ' – ' + hm(r.fim) + '</small>' + faixaMini(n, r.fim) + '</span>' +
+        '<span class="r num">' + (r.nRonco ? dur(r.tRonco) : '') + '</span>';
+      b.onclick = () => abrirDetalhe(n);
+      el.appendChild(b);
+    }
+  }
+  $('armazenado').textContent = noites.length ? noites.length + (noites.length > 1 ? ' noites guardadas' : ' noite guardada') + ' neste aparelho. Ficam as ' + MAX_NOITES + ' mais recentes, com até ' + MAX_CLIPES + ' clipes de áudio cada.' : 'Nenhuma noite guardada.';
+}
 
-  $('tituloResumo').textContent = ativo ? 'Resumo desta noite' : 'Resumo da última gravação';
-  $('sRonco').textContent = dur(tRonco);
-  $('sRoncoN').textContent = 'ronco provável (' + roncos.length + ' vezes)';
-  $('sRuido').textContent = S.events.length - roncos.length;
-  $('sMov').textContent = S.movimento ? nMov : 'sem sensor';
-  $('sMovL').textContent = S.movimento ? 'movimentos' : 'movimento não medido';
-  $('sFalha').textContent = S.gaps.length;
-  $('sFalhaL').textContent = S.gaps.length ? 'interrupções (' + dur(tFalha) + ')' : 'interrupções';
-  $('sDur').textContent = 'Início ' + hora(S.start) + ' · duração ' + dur(fim - S.start);
+/* ---------- detalhe ---------- */
+let D = null, filtro = 'ronco', limite = 40, tocando = null;
+const urls = new Map();
+function soltarClipes(){
+  if (tocando) { tocando.a.pause(); tocando = null; }
+  for (const u of urls.values()) URL.revokeObjectURL(u);
+  urls.clear();
+}
+function abrirDetalhe(n){
+  D = n; limite = 40; soltarClipes();
+  const r = resumo(n), d = new Date(n.start);
+  filtro = r.nRonco ? 'ronco' : 'todos';
+  $('dTitulo').textContent = d.toLocaleDateString('pt-BR', {weekday: 'long', day: 'numeric', month: 'long'}).replace('-feira', '');
+  $('dSub').textContent = hm(n.start) + ' – ' + hm(r.fim);
+  $('dDur').textContent = dur(r.fim - n.start);
+  $('dRonco').textContent = dur(r.tRonco);
+  $('dRoncoL').textContent = 'ronco provável' + (r.nRonco ? ' · ' + r.nRonco + '×' : '');
+  $('dRuido').textContent = r.nRuido;
+  $('dMov').textContent = n.movimento ? r.nMov : '–';
+  $('dMovL').textContent = n.movimento ? 'movimentos' : 'movimento não medido';
+  $('dFalha').textContent = r.nFalha;
+  $('dFalhaL').textContent = r.nFalha ? 'interrupções · ' + dur(r.tFalha) : 'interrupções';
+  desenharDial($('dDial'), n, false);
 
-  const lf = $('listaFalhas');
-  lf.innerHTML = S.gaps.length ? '' : '<li class="empty">Nenhuma até agora.</li>';
-  for (const g of S.gaps.slice(-20).reverse()) {
+  $('secFalhas').hidden = !r.nFalha;
+  const lf = $('listaFalhas'); lf.innerHTML = '';
+  for (const g of n.gaps.slice(-30).reverse()) {
     const li = document.createElement('li');
     li.innerHTML = '<span class="k" style="background:var(--falha)"></span><span class="g"></span>';
-    li.querySelector('.g').textContent = hora(g.from) + ' a ' + hora(g.to) + ' (' + dur(g.to - g.from) + '): ' + g.why;
+    li.querySelector('.g').textContent = hms(g.from) + ' – ' + hms(g.to) + ' (' + dur(g.to - g.from) + '): ' + g.why;
     lf.appendChild(li);
   }
+  $('btnExcluir').textContent = 'Apagar noite'; $('btnExcluir').dataset.ok = '';
+  pintarEventos();
+  $('tDetalhe').scrollTop = 0;
+  $('tDetalhe').classList.add('on');
+  requestAnimationFrame(() => linha(n));
 
+  // Carrega os clipes desta noite para tocar no mesmo toque (exigência do iOS).
+  if (banco) try {
+    const cur = banco.transaction('clipes').objectStore('clipes').openCursor(faixaDe(n));
+    cur.onsuccess = () => {
+      const c = cur.result;
+      if (!c) { if (D === n) pintarEventos(); return; }
+      if (D === n) urls.set(c.key, URL.createObjectURL(new Blob([c.value.buf], {type: c.value.type})));
+      c.continue();
+    };
+  } catch (e) {}
+}
+function fecharDetalhe(){ $('tDetalhe').classList.remove('on'); soltarClipes(); D = null; }
+
+const ICO_TOCAR = '<svg viewBox="0 0 14 14"><path d="M3 1.5v11l9.5-5.5z"/></svg>', ICO_PARAR = '<svg viewBox="0 0 14 14"><rect x="2.5" y="2.5" width="9" height="9" rx="1.5"/></svg>';
+function pintarEventos(){
+  for (const b of $('filtros').children) b.classList.toggle('on', b.dataset.f === filtro);
+  const todos = D.events.filter(e => filtro === 'todos' || (filtro === 'ronco' ? e.kind === 'ronco' : urls.has(e.t)));
   const le = $('listaEventos');
-  le.innerHTML = S.events.length ? '' : '<li class="empty">Nenhum som acima do limiar até agora.</li>';
-  for (const e of S.events.slice(-30).reverse()) {
+  le.innerHTML = todos.length ? '' : '<li><span class="g" style="color:var(--mudo)">' +
+    (filtro === 'ronco' ? 'Nenhum ronco provável nesta noite.' : filtro === 'audio' ? 'Nenhum clipe de áudio guardado.' : 'Nenhum som acima do limiar.') + '</span></li>';
+  for (const e of todos.slice(-limite).reverse()) {
     const li = document.createElement('li');
-    const cor = e.kind === 'ronco' ? 'var(--ronco)' : 'var(--ruido)';
-    li.innerHTML = '<span class="k" style="background:' + cor + '"></span><span class="g"></span>';
-    li.querySelector('.g').innerHTML = hora(e.t) + ' · ' + (e.kind === 'ronco' ? 'ronco provável' : 'barulho') +
-      ' <small>' + dur(e.dur) + ', +' + Math.round(e.over) + ' dB</small>';
-    if (clipes.has(e.t)) {
+    li.innerHTML = '<span class="k" style="background:var(--' + (e.kind === 'ronco' ? 'ronco' : 'ruido') + ')"></span>' +
+      '<span class="g num">' + hms(e.t) + ' <small>' + (e.kind === 'ronco' ? 'ronco' : 'barulho') + ' · ' + dur(e.dur) + ' · +' + Math.round(e.over) + ' dB</small></span>';
+    if (urls.has(e.t)) {
       const b = document.createElement('button');
-      b.className = 'mini'; b.textContent = 'Ouvir'; b.onclick = () => tocar(e.t);
+      b.className = 'tocar'; b.setAttribute('aria-label', 'Ouvir'); b.innerHTML = ICO_TOCAR;
+      b.onclick = () => tocar(e.t, b);
       li.appendChild(b);
     }
     le.appendChild(li);
   }
-  linha(fim);
+  $('btnMais').hidden = todos.length <= limite;
+}
+function tocar(t, b){
+  const mesmo = tocando && tocando.b === b;
+  if (tocando) { tocando.a.pause(); tocando.b.classList.remove('on'); tocando.b.innerHTML = ICO_TOCAR; tocando = null; }
+  if (mesmo) return;
+  const a = new Audio(urls.get(t));
+  tocando = {a, b}; b.classList.add('on'); b.innerHTML = ICO_PARAR;
+  a.onended = a.onerror = () => { if (tocando && tocando.a === a) { b.classList.remove('on'); b.innerHTML = ICO_TOCAR; tocando = null; } };
+  a.play().catch(() => a.onerror());
 }
 
-function vazio(){
-  $('listaFalhas').innerHTML = '<li class="empty">Nenhuma gravação ainda.</li>';
-  $('listaEventos').innerHTML = '<li class="empty">Nenhuma gravação ainda.</li>';
-  $('sDur').textContent = 'Toque em Iniciar gravação para começar.';
-  linha(Date.now());
-}
-
-function linha(fim){
+function linha(n){
   const c = $('linha'), r = window.devicePixelRatio || 1;
   const W = c.clientWidth, H = c.clientHeight;
   if (!W) return;
   c.width = W * r; c.height = H * r;
   const g = c.getContext('2d'); g.scale(r, r);
-  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-  const base = H - 30;
-  g.fillStyle = css('--line'); g.fillRect(0, base, W, 1);
-  if (!S) return;
-  const t0 = S.start, span = Math.max(fim - t0, 60000);
+  const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+  const base = H - 30, fim = n.end || Date.now();
+  const t0 = n.start, span = Math.max(fim - t0, 60000);
   const x = t => (t - t0) / span * W;
 
-  g.globalAlpha = 0.35; g.fillStyle = css('--falha');
-  for (const f of S.gaps) g.fillRect(x(f.from), 0, Math.max(2, x(f.to) - x(f.from)), base);
+  // curva do ruído do quarto, minuto a minuto
+  const nv = (n.nivel || []).map(v => v == null ? null : v), vals = nv.filter(v => v != null);
+  if (vals.length > 1) {
+    const lo = Math.min(...vals), hi = Math.max(lo + 6, ...vals);
+    g.beginPath(); g.moveTo(0, base);
+    nv.forEach((v, i) => { if (v != null) g.lineTo(x(t0 + (i + .5) * 60000), base - 4 - (v - lo) / (hi - lo) * base * .45); });
+    g.lineTo(x(t0 + nv.length * 60000), base); g.closePath();
+    g.fillStyle = 'rgba(143,166,216,.14)'; g.fill();
+  }
+  g.fillStyle = 'rgba(255,255,255,.1)'; g.fillRect(0, base, W, 1);
+  g.globalAlpha = 0.32; g.fillStyle = css('--falha');
+  for (const f of n.gaps) g.fillRect(x(f.from), 0, Math.max(2, x(f.to) - x(f.from)), base);
   g.globalAlpha = 1;
-  for (const e of S.events) {
+  for (const e of n.events) {
     const h = 6 + Math.max(0, Math.min(1, e.over / 30)) * (base - 10);
     g.fillStyle = css(e.kind === 'ronco' ? '--ronco' : '--ruido');
     g.fillRect(x(e.t), base - h, Math.max(1.5, e.dur / span * W), h);
   }
   g.fillStyle = css('--mov');
-  for (const m of S.moves.concat(mov ? [mov] : [])) g.fillRect(x(m.t), base + 4, Math.max(2, m.dur / span * W), 6);
+  for (const m of n.moves) g.fillRect(x(m.t), base + 5, Math.max(2.5, m.dur / span * W), 5);
 
-  g.fillStyle = css('--muted'); g.font = '11px -apple-system,sans-serif'; g.textBaseline = 'bottom';
-  g.textAlign = 'left'; g.fillText(horaCurta(t0), 0, H);
-  g.textAlign = 'center'; g.fillText(horaCurta(t0 + span / 2), W / 2, H);
-  g.textAlign = 'right'; g.fillText(horaCurta(t0 + span), W, H);
+  g.fillStyle = css('--mudo'); g.font = '600 11px ui-rounded,system-ui,sans-serif'; g.textBaseline = 'bottom';
+  g.textAlign = 'left'; g.fillText(hm(t0), 0, H);
+  g.textAlign = 'center'; g.fillText(hm(t0 + span / 2), W / 2, H);
+  g.textAlign = 'right'; g.fillText(hm(t0 + span), W, H);
 }
 
-/* ---------- controles ---------- */
-$('btnIniciar').onclick = () => ativo ? parar() : iniciar();
-$('sens').oninput = () => { $('sensVal').textContent = $('sens').value; };
-
+/* ---------- tela apagada ---------- */
 let ultimoToque = 0, sumir;
-$('btnNoite').onclick = () => {
-  $('noite').style.display = 'flex';
-  $('noiteTxt').style.opacity = 1;
-  clearTimeout(sumir); sumir = setTimeout(() => { $('noiteTxt').style.opacity = 0; }, 4000);
-};
-$('noite').addEventListener('click', () => {
+function pintarApagada(){
+  $('apagadaHora').textContent = hm(Date.now());
+  const b = $('apagadaBloco');   // muda de lugar para não marcar a tela
+  b.style.left = (30 + Math.random() * 40) + '%'; b.style.top = (25 + Math.random() * 45) + '%';
+}
+function dica(ms){ $('apagadaTxt').style.opacity = 1; clearTimeout(sumir); sumir = setTimeout(() => { $('apagadaTxt').style.opacity = 0; }, ms); }
+$('btnApagar').onclick = () => { $('apagada').classList.add('on'); pintarApagada(); dica(4000); ultimoToque = 0; };
+$('apagada').addEventListener('click', () => {
   const agora = Date.now();
-  if (agora - ultimoToque < 450) { $('noite').style.display = 'none'; desenhar(); }
-  else { $('noiteTxt').style.opacity = 1; clearTimeout(sumir); sumir = setTimeout(() => { $('noiteTxt').style.opacity = 0; }, 2500); }
+  if (agora - ultimoToque < 450) { $('apagada').classList.remove('on'); pintarDormir(); }
+  else dica(2500);
   ultimoToque = agora;
 });
 
-$('btnExportar').onclick = () => {
-  if (!S) return;
+/* ---------- controles ---------- */
+$('btnIniciar').onclick = iniciar;
+$('btnParar').onclick = parar;
+$('ultima').onclick = () => abrirDetalhe(noites[0]);
+$('btnVolta').onclick = fecharDetalhe;
+$('btnMais').onclick = () => { limite += 80; pintarEventos(); };
+$('filtros').onclick = e => { const f = e.target.dataset.f; if (f) { filtro = f; limite = 40; pintarEventos(); } };
+
+$('abas').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  fecharDetalhe();
+  for (const x of $('abas').children) x.classList.toggle('on', x === b);
+  for (const id of ['tDormir', 'tNoites', 'tAjustes']) $(id).classList.toggle('on', id === b.dataset.t);
+};
+
+function lerSens(){ $('sensVal').textContent = '+' + $('sens').value + ' dB'; }
+$('sens').oninput = () => { lerSens(); try { localStorage.setItem(K_SENS, $('sens').value); } catch (e) {} };
+try { const v = +localStorage.getItem(K_SENS); if (v >= 5 && v <= 20) $('sens').value = v; } catch (e) {}
+lerSens();
+
+$('btnExportar').onclick = async () => {
+  if (!D) return;
+  const nome = 'sono-' + new Date(D.start).toLocaleDateString('sv') + '.json';
+  const blob = new Blob([JSON.stringify(D, null, 1)], {type: 'application/json'});
+  try {
+    const f = new File([blob], nome, {type: 'application/json'});
+    if (navigator.canShare && navigator.canShare({files: [f]})) { await navigator.share({files: [f]}); return; }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 1)], {type: 'application/json'}));
-  a.download = 'sono-' + new Date(S.start).toISOString().slice(0, 10) + '.json';
-  a.click();
+  a.href = URL.createObjectURL(blob); a.download = nome; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 };
-$('btnLimpar').onclick = () => {
-  if (ativo) return;
-  try { localStorage.removeItem(KEY); } catch (e) {}
-  for (const u of clipes.values()) URL.revokeObjectURL(u);
-  clipes.clear(); noBanco(s => s.clear());
-  S = null;
-  for (const id of ['sRuido', 'sMov', 'sFalha']) $(id).textContent = '0';
-  $('sRonco').textContent = '0 s'; $('sRoncoN').textContent = 'ronco provável';
-  desenhar();
-};
-
-window.addEventListener('pagehide', () => { if (S && ativo) salvar(); });
-window.addEventListener('resize', () => linha(S && S.end || Date.now()));
-
-S = carregar();
-if (S && !S.end) {                     // a página fechou no meio da gravação
-  const ult = Math.max(S.start, ...S.events.map(e => e.t + e.dur), ...S.gaps.map(g => g.to));
-  S.end = ult; salvar();
+function confirmar(b, texto, fn){
+  if (b.dataset.ok) { b.dataset.ok = ''; b.textContent = texto; fn(); return; }
+  b.dataset.ok = '1'; b.textContent = 'Toque de novo para apagar';
+  setTimeout(() => { if (b.dataset.ok) { b.dataset.ok = ''; b.textContent = texto; } }, 3500);
 }
-desenhar();
-abrirBanco().then(ok => { if (ok && S) lerClipes(); });
+$('btnExcluir').onclick = () => confirmar($('btnExcluir'), 'Apagar noite', () => {
+  removerNoite(D); fecharDetalhe(); pintarNoites(); pintarDormir(); toast('Noite apagada');
+});
+$('btnTudo').onclick = () => confirmar($('btnTudo'), 'Apagar todas as noites', () => {
+  noites = [];
+  if (banco) { noBanco('noites', 'readwrite', s => s.clear()); if (!ativo) noBanco('clipes', 'readwrite', s => s.clear()); }
+  try { localStorage.removeItem(K_RESERVA); } catch (e) {}
+  pintarNoites(); pintarDormir(); toast('Tudo apagado');
+});
+
+window.addEventListener('pagehide', () => { if (ativo) salvarAtual(); });
+window.addEventListener('resize', () => { if (D) linha(D); });
+setInterval(() => { if (!ativo && document.visibilityState === 'visible') pintarDormir(); }, 15000);
+
+/* ---------- partida: carrega noites e recupera o que ficou para trás ---------- */
+function lerLocal(k){ try { const v = JSON.parse(localStorage.getItem(k)); if (v && v.start && v.events) return v; } catch (e) {} return null; }
+async function partida(){
+  pintarDormir(); pintarNoites();
+  const ok = await abrirBanco();
+  if (ok) noites = (await noBanco('noites', 'readonly', s => s.getAll())) || [];
+  else { try { noites = JSON.parse(localStorage.getItem(K_RESERVA)) || []; } catch (e) { noites = []; } }
+
+  // gravação que fechou no meio (K_ATUAL) e noite da versão antiga do app (K_V1)
+  for (const k of [K_ATUAL, K_V1]) {
+    const n = lerLocal(k);
+    if (n && !noites.some(x => x.start === n.start)) {
+      if (!n.end) n.end = Math.max(n.start, ...n.events.map(e => e.t + e.dur), ...n.gaps.map(g => g.to), n.start + (n.nivel || []).length * 60000);
+      n.moves = n.moves || []; n.gaps = n.gaps || [];
+      if (ok && k === K_V1) {
+        const chaves = new Set(await noBanco('clipes', 'readonly', s => s.getAllKeys(faixaDe(n))) || []);
+        for (const e of n.events) if (chaves.has(e.t)) e.clip = 1;
+      }
+      noites.push(n); guardarNoite(n);
+      if (k === K_ATUAL) toast('A gravação anterior fechou sozinha. O que foi captado está em Noites.');
+    }
+    try { localStorage.removeItem(k); } catch (e) {}
+  }
+  noites.sort((a, b) => b.start - a.start);
+  pintarDormir(); pintarNoites();
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+}
+partida();
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>
 </html>
