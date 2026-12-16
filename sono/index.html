@@ -369,7 +369,7 @@ nav button.on span{display:inline}
     <p class="nota" id="armazenado" style="margin:0 0 12px"></p>
     <button class="btn fino perigo" id="btnTudo" style="width:100%;background:var(--sup2)">Apagar todas as noites</button>
   </div>
-  <p class="nota" style="text-align:center;margin-top:22px">Tudo fica só neste aparelho. Nada é enviado.<br>Voz da calibração: Piper, com o corpus de Edresson Casanova (CC BY 4.0).</p>
+  <p class="nota" style="text-align:center;margin-top:22px">Tudo fica só neste aparelho. Nada é enviado.<br>Voz da calibração: Piper, com o corpus de Edresson Casanova (CC BY 4.0).<br>Versão 7</p>
 </main>
 
 <!-- ============ CALIBRAÇÃO ============ -->
@@ -385,6 +385,7 @@ nav button.on span{display:inline}
     </ul>
     <label class="troca"><span>Dorme alguém ao lado?<small>Testa se os sons da outra pessoa se misturam com os seus.</small></span><input type="checkbox" id="calLado"></label>
     <div class="fundo">
+      <button class="btn fino" id="btnCalSom">Testar a voz</button>
       <button class="btn sol" id="btnCalVai">Começar</button>
       <button class="btn fino" id="btnCalSai">Agora não</button>
     </div>
@@ -432,6 +433,7 @@ nav button.on span{display:inline}
     </div>
   </div>
 </div>
+<audio id="som" playsinline preload="auto"></audio>
 <div id="toast" role="status"></div>
 
 <script>
@@ -1076,30 +1078,55 @@ let cal = null, falaAtual = null;
 const espera = ms => new Promise(ok => setTimeout(ok, ms));
 // Falas gravadas (pasta voz/), tocadas pelo mesmo caminho do bipe. A voz sintética do
 // iPhone costuma ficar muda dentro de apps da web; ela só entra se as gravações falharem.
-const VOZ = {};
+const VOZ = {}, URLS = {}, SOM = $('som');
 function carregarVoz(){
-  return Promise.all(['intro', 'fim'].concat(PASSOS.map(p => p.id)).map(async id => {
-    if (VOZ[id]) return;
+  return Promise.all(['intro', 'fim', 'bip'].concat(PASSOS.map(p => p.id)).map(async id => {
+    if (URLS[id]) return;
     try {
-      const dados = await (await fetch('voz/' + id + '.mp3')).arrayBuffer();
+      const blob = await (await fetch('voz/' + id + '.mp3')).blob();
+      URLS[id] = URL.createObjectURL(blob);
+      const dados = await blob.arrayBuffer();
       VOZ[id] = await new Promise((ok, erro) => ctx.decodeAudioData(dados, ok, erro));
     } catch (e) {}
   }));
 }
-function falar(id, txt){
+// Caminho principal: um player de áudio comum, liberado no toque em Começar.
+function tocarSom(id){
   return new Promise(ok => {
     let feito = false;
+    const fim = v => { if (!feito) { feito = true; SOM.onended = SOM.onerror = null; ok(v); } };
+    SOM.onended = () => fim(true); SOM.onerror = () => fim(false);
+    try {
+      SOM.src = URLS[id] || 'voz/' + id + '.mp3';
+      const pr = SOM.play();
+      if (pr) pr.catch(() => fim(false));
+    } catch (e) { return fim(false); }
+    setTimeout(() => fim(true), 12000);
+  });
+}
+async function ctxPronto(){          // o iPhone pausa o contexto quando o microfone abre ou fecha
+  for (let i = 0; i < 8 && ctx && ctx.state !== 'running' && ctx.state !== 'closed'; i++) {
+    try { await ctx.resume(); } catch (e) {}
+    if (ctx.state !== 'running') await espera(120);
+  }
+}
+async function falar(id, txt){
+  if (await tocarSom(id)) return;
+  // reservas: a mesma gravação pelo contexto de áudio e, por último, a voz sintética
+  const b = VOZ[id];
+  if (b && ctx && ctx.state !== 'closed') {
+    await ctxPronto();
+    try {
+      const f = falaAtual = ctx.createBufferSource(); f.buffer = b;
+      f.connect(ctx.destination); f.start();
+      await espera(b.duration * 1000 + 300);
+      return;
+    } catch (e) {}
+  }
+  await new Promise(ok => {
+    let feito = false;
     const fim = () => { if (!feito) { feito = true; ok(); } };
-    const b = VOZ[id];
-    if (b && ctx && ctx.state !== 'closed') {
-      try {
-        const f = falaAtual = ctx.createBufferSource(); f.buffer = b;
-        f.connect(ctx.destination); f.onended = fim; f.start();
-        setTimeout(fim, b.duration * 1000 + 800);
-        return;
-      } catch (e) {}
-    }
-    setTimeout(fim, 2500 + txt.length * 90);       // se a voz não avisar que terminou
+    setTimeout(fim, 2500 + txt.length * 90);
     try {
       const u = falaAtual = new SpeechSynthesisUtterance(txt);
       u.lang = 'pt-BR'; u.rate = 0.95; u.onend = u.onerror = fim;
@@ -1119,6 +1146,7 @@ function calParar(){
   window.removeEventListener('devicemotion', calMov);
   try { speechSynthesis.cancel(); } catch (e) {}
   try { if (falaAtual && falaAtual.stop) falaAtual.stop(); } catch (e) {}
+  try { SOM.pause(); } catch (e) {}
   calMicFecha(c); sessao('auto');
   ctx.close();
   if (wake) { wake.release().catch(() => {}); wake = null; }
@@ -1145,7 +1173,9 @@ function calMicFecha(c){
   if (c.stream) { c.stream.getTracks().forEach(t => t.stop()); c.stream = null; }
   sessao('playback');
 }
-function bip(){                      // sinal de "pode parar", para quem está de olhos fechados
+async function bip(){                // sinal de "pode parar", para quem está de olhos fechados
+  if (await tocarSom('bip')) return;
+  await ctxPronto();
   try {
     const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime;
     o.frequency.value = 880;
@@ -1157,6 +1187,8 @@ function bip(){                      // sinal de "pode parar", para quem está d
 async function calIniciar(){
   const comLado = $('calLado').checked;
   // iOS: a voz precisa nascer dentro do toque. Esta fala muda só destrava; as de verdade vêm depois.
+  // iOS: som só toca sozinho depois se o player e a voz forem acionados dentro do toque.
+  try { SOM.src = 'voz/silencio.mp3'; const pr = SOM.play(); if (pr) pr.catch(() => {}); } catch (e) {}
   try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) {}
   const AC = window.AudioContext || window.webkitAudioContext;
   ctx = new AC();
@@ -1195,8 +1227,9 @@ async function calIniciar(){
     catch (e) { if (!c.fim) { toast('O microfone parou de responder. Tente de novo.'); fecharCal(); } return; }
     if (c.fim) return;
     await calMedir(c, p);
-    calMicFecha(c); bip();
-    await espera(500);
+    calMicFecha(c);
+    await espera(250); await bip();
+    await espera(350);
   }
   if (c.fim) return;
   const linhas = calCalcular(c, comLado);
@@ -1293,6 +1326,10 @@ function pintarCal(){
 }
 $('btnCal').onclick = $('chipCal').onclick = abrirCal;
 $('btnCalVai').onclick = calIniciar;
+$('btnCalSom').onclick = () => {
+  sessao('playback');
+  try { SOM.src = 'voz/teste.mp3'; const pr = SOM.play(); if (pr) pr.catch(() => toast('O som não tocou. Aumente o volume e tente de novo.')); } catch (e) {}
+};
 $('btnCalSai').onclick = $('btnCalPara').onclick = $('btnCalOk').onclick = fecharCal;
 $('btnCalDeNovo').onclick = () => calTela('calIntro');
 $('btnCalZera').onclick = () => confirmar('Apagar a calibração?', () => {
@@ -1402,7 +1439,7 @@ async function partida(){
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 }
 partida();
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {});
 </script>
 </body>
 </html>
